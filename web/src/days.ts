@@ -81,6 +81,17 @@ export function dayFrom(day: string, now = new Date()): string {
   return away >= 7 ? `${name} (${dayDate(day)})` : name
 }
 
+/** Of a day: "mai", "holnapi", "pénteki", with its date from a week off. */
+export function dayOf(day: string, now = new Date()): string {
+  const away = daysAway(day, now)
+  if (away === 0) return t.time.todayOf
+  if (away === 1) return t.time.tomorrowOf
+  const name = t.time.weekdaysOf[weekday(day)]
+  return away >= 7 ? `${name} (${dayDate(day)})` : name
+}
+
+export { cap }
+
 /** The days a cooking can be planned for: today and the nine after. */
 export function nextDays(count = 10, now = new Date()): string[] {
   return Array.from({ length: count }, (_, i) => addDays(today(now), i))

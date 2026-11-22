@@ -16,6 +16,7 @@ from homeinventory.live import LiveUpdates
 from homeinventory.models import utcnow
 from homeinventory.notify import Notifier
 from homeinventory.requests import check_due_chores, check_windows
+from homeinventory.trips import check_trips
 from homeinventory.web import add_web_client
 
 
@@ -54,8 +55,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     return app
 
 
-# Scheduled chores fall due at midnight, and lines for cookings come into their buying
-# window; this finds them (and sends the push) even when nobody has the app open.
+# Scheduled chores fall due at midnight, lines for cookings come into their buying window,
+# and shopping trips move on or come; this finds them (and sends the push) even when nobody
+# has the app open.
 DUE_CHECK_SECONDS = 60
 
 
@@ -66,6 +68,8 @@ async def _check_due_chores(app: FastAPI) -> None:
         with app.state.sessionmaker() as session:
             check_due_chores(session, app.state.notifier, app.state.live, utcnow(), tz)
             check_windows(session, app.state.notifier, utcnow(), tz)
+            if check_trips(session, app.state.notifier, utcnow(), tz):
+                app.state.live.publish(None)
 
     while True:
         await asyncio.sleep(DUE_CHECK_SECONDS)

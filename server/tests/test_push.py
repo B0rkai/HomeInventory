@@ -109,6 +109,7 @@ def test_running_out_tells_the_other(api, house, phones, pushes) -> None:
                 "tag": f"buy-{house['beans']}",
                 "url": "/#/todo",
                 "day": None,
+                "count": None,
             },
         )
     ]
@@ -341,6 +342,7 @@ def test_writing_on_the_list_tells_the_other(api, phones, pushes) -> None:
                 "tag": f"list-{request['id']}",
                 "url": "/#/todo",
                 "day": None,
+                "count": None,
             },
         ),
         (ANNAS_PHONE, pushes[1][1] | {"event": "done", "actor": "Bela Kovacs"}),

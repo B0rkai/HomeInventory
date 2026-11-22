@@ -2,7 +2,7 @@ import { type FormEvent, useEffect, useState } from 'react'
 import { listUsers, type ChoreOut, type RequestOut, type UserOut } from './api'
 import { TextCell } from './AdminItems'
 import { cookingName } from './cookings'
-import { dayFor, dayFrom, today } from './days'
+import { cap, dayFor, dayFrom, dayOf, today } from './days'
 import { needsPlace, useHouse } from './house'
 import { KeepForm } from './KeepForm'
 import { Named } from './Named'
@@ -73,6 +73,7 @@ function RequestRow({ request, people }: { request: RequestOut; people: UserOut[
   const thing = item ?? chore ?? { name: request.name ?? '', icon: null }
   // The cooking it's due for.
   const cooking = house.cookings.find((c) => c.id === request.cooking_id)
+  const trip = house.trips.find((each) => each.id === request.trip_id)
   return (
     <>
       <tr>
@@ -94,6 +95,10 @@ function RequestRow({ request, people }: { request: RequestOut; people: UserOut[
           )}
           {request.buy_from && request.buy_from > today() && (
             <div className="muted">{t.todo.buyFrom(dayFrom(request.buy_from))}</div>
+          )}
+          {trip && <div className="muted">{t.shop.onTrip(cap(dayOf(trip.day)))}</div>}
+          {request.basket_by_name && (
+            <div className="claim">{t.admin.basketOf(request.basket_by_name)}</div>
           )}
         </td>
         <td className="small muted">{ago(request.created_at)}</td>

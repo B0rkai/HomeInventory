@@ -34,7 +34,12 @@ export type Route =
   | { page: 'recipe'; id: number }
   | { page: 'recipeEdit'; id?: number }
   | { page: 'log' }
+  // The shop: one trip's lines (`tab`: its id, 'none' for those on no trip, 'later'), or
+  // the first's.
+  | { page: 'shop'; tab?: ShopTab }
   | { page: 'admin'; view: AdminView }
+
+export type ShopTab = number | 'none' | 'later'
 
 export const href = {
   home: '#/',
@@ -42,6 +47,7 @@ export const href = {
   items: '#/items',
   item: (id: number) => `#/items/${id}`,
   todo: (view: TodoView = 'open') => (view === 'open' ? '#/todo' : '#/todo/mine'),
+  shop: (tab?: ShopTab) => (tab === undefined ? '#/shop' : `#/shop/${tab}`),
   log: '#/log',
   admin: (view: AdminView = 'items') => (view === 'items' ? '#/admin' : `#/admin/${view}`),
   menu: '#/menu',
@@ -77,6 +83,12 @@ function parse(hash: string): Route {
     return recipe[2] ? { page: 'recipeEdit', id } : { page: 'recipe', id }
   }
   if (hash === href.log) return { page: 'log' }
+  if (hash === href.shop()) return { page: 'shop' }
+  const shop = /^#\/shop\/(\d+|none|later)$/.exec(hash)
+  if (shop) {
+    const tab = shop[1]
+    return { page: 'shop', tab: tab === 'none' || tab === 'later' ? tab : Number(tab) }
+  }
   if (hash === href.admin()) return { page: 'admin', view: 'items' }
   const admin = /^#\/admin\/(\w+)$/.exec(hash)
   if (admin && ADMIN_VIEWS.includes(admin[1] as AdminView)) {

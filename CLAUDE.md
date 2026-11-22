@@ -41,8 +41,9 @@ and join a family any member of which will do;
 suggested ones are added with a tap, `web/src/starterRecipes.ts`); planning cookings
 (`cookings.py`, the lines they put on the list in `cooking_lines.py`; the Menu tab's
 "A hét", `web/src/CookingPages.tsx`, the admin Főzések tab); item groups, shelf life and buying windows (milestone 7:
-`shelf.py`, `Request.buy_from`, the to-do list's "Később"). Next: the meal planner's
-milestone 8, shopping trips (`docs/features.md`). Anything marked *(planned)* describes intended
+`shelf.py`, `Request.buy_from`, the to-do list's "Később"); shopping trips and the shop
+(milestone 8: `trips.py`, `trip_lines.py`, the basket ticked in `web/src/ShopPage.tsx`,
+bought by "Végeztem"). The meal planner is done; what's next is in `docs/features.md`. Anything marked *(planned)* describes intended
 setup, not code that exists yet.
 
 ## Tech stack

@@ -466,21 +466,43 @@ Features:
      recipe settles the lines again (`server/.../cooking_lines.py`). Cancelling
      a cooking deletes it (no "cancelled" status); a cooked one keeps
      `done_at`. Days are today or later, the household's local date.
-3. **Shopping trips**: a day, and who goes (claimable, claiming all its
-   lines). Each line belongs to a trip inside its window: durable ones the
-   earliest, perishable ones the latest (freshest); plain shortages the
-   next trip. Lines with no trip in their window make the app suggest the
-   fewest days covering them all (sort by the window's end, pick the day
-   before it, or its first day if later; repeat). Anyone can still buy
-   anything any time.
-   - A trip ends when its last line is bought, or when whoever went taps
-     "Végeztem" (back, something wasn't there); either is undoable. A
-     trip's day passing ends it too. What's left of it moves to the next
-     trip that fits, else waits for a suggestion.
-4. **The shopping list by trip**: grouped by trip ("Saturday", "Later");
-   lines whose window hasn't opened show greyed with their first day.
-5. **Notifications**: the other planned a cooking; a trip is today; a
-   fresh line's window opens with no trip in it.
+3. **Shopping trips** *(built 2026-11-22, `trips.py`, `trip_lines.py`)*: a
+   day, and who goes ("Megyek": claiming its open lines, and those joining
+   it later). Each line belongs to a trip inside its window
+   (`Request.trip_id`, settled with the lines and whenever the list is
+   read): perishable ones (`buy_from` set) the latest (freshest), anything
+   else the earliest; plain shortages and written lines the next trip.
+   Lines a cooking waits for with no trip in their window make the app
+   suggest the fewest days covering them all (sort by the window's end, pick
+   the day before it, or its first day if later; repeat). Anyone can still
+   buy anything any time.
+   - A trip ends when whoever went taps "Végeztem" at home (undoable for a
+     moment, as every change); what's left of it moves to the next trip that
+     fits, else waits for a suggestion. A trip whose day passed with nobody
+     done didn't happen: it moves on to today *(2026-11-22, not ended)*.
+4. **The shop** *(agreed 2026-11-22, replacing "the shopping list by
+   trip")*: its own page (`#/shop`, "Boltban" on the to-do list's shopping
+   card, a trip's row on the week), one line an item with a tick box, no places
+   or cookings (only when it's worth buying from, or whose basket it's in).
+   A family or "any variant" row is one line too ("Pékáru · 3 féle", a
+   chevron at its end) and opens on a tap into its members, each ticked
+   on its own (several at once, `Request.basket_items`); any of them ticks
+   the row. Ticking is not buying: it puts the line in my basket (claimed by
+   me, shown to the other live as "kosárban · Ákos", and not theirs to
+   tick); ticked rows drop to a "Kosárban" card at the bottom. Home and
+   things put away, "Végeztem" buys my basket in one go, as each line would
+   be bought one at a time (picked members to plenty where wanted; an item
+   with no place asks where it goes then, not in the shop), ends the trip,
+   and tells the other once ("Ákos bevásárolt · 5 tétel"). With trips
+   planned, chips pick one trip's lines ("Holnap 5", "Nincs beosztva",
+   "Később"); with none, every line, the ones not worth buying yet faded
+   after. The to-do list keeps claiming, notes the trip and the basket, and
+   no longer marks lines bought; refills (fetched from another place) stay
+   there, with their done button.
+5. **Notifications**: the other planned a cooking (built); a trip is today
+   (from 7, to everyone, once); someone goes on a trip; someone is back from
+   the shop; a fresh line's window opens with no trip in it (one with a trip
+   says nothing).
 
 Data model additions: **Item** `family`; **ItemSubstitute** (item, substitute); **Recipe** (name unique ignoring case, icon, kind, note,
 link: http(s) only); **RecipeIngredient** (recipe, item or part (another
@@ -499,15 +521,16 @@ cook, created by, `done_at`; a cancelled one is deleted); **Request**
 `cooking_id` (the earliest planned cooking lacking it), `for_cooking`, and an
 item's line may have no place (kept nowhere, bought for a cooking);
 **ItemGroup** `keeps_days`; **Item** `keeps_days`, `keeps_any_time`;
-**Request** `buy_from`, `window_told`. Still to come: **ShoppingTrip** (day,
-claimed by, status); **Request** `trip`.
+**Request** `buy_from`, `window_told`; **ShoppingTrip** (day, goer, created
+by, `ended_at`, `told_on`: the day its morning push went); **Request**
+`trip_id`, and the basket: `basket_by_id`, `basket_at`, `basket_items`.
 
 Milestones: (5, done) recipes, the Menu tab, "Csak hiány" in the
 catalogue (the shortages tab is gone), the admin recipe editor; then
 recipes taking recipes, recipe kinds and the suggested recipes; (6, done) planning, reservations, missing ingredients on
 the list, "what's left?", the admin Főzések tab; (7, done 2026-11-21) item groups and
-subgroups, shelf life and buying windows; (8) shopping
-trips and the list by trip. 5-6 are useful on their own.
+subgroups, shelf life and buying windows; (8, done
+2026-11-22) shopping trips and the shop. 5-6 are useful on their own.
 
 UI (agreed 2026-11-19 on the prototype):
 
@@ -537,12 +560,13 @@ UI (agreed 2026-11-19 on the prototype):
 - **A recipe's page**: ingredients with amounts and levels, the note,
   "Szerkesztés", "Betervez". The editor adds ingredients one at a time
   with the item suggestions; each row has an amount box, "ha van" and ×.
-- **Shopping list**: with no trip planned it stays as today. With trips,
-  a row of chips picks one trip at a time ("Ma 5", "Péntek 2", "Nincs
-  beosztva", "Később"), the next trip first; its head has who goes
-  ("Megyek") and "Végeztem"; inside, the groups and buttons as now. A
-  line put on for a cooking says which (chef's hat, "Paprikás csirke,
-  szombatra"); "Később" lines are greyed with their first day.
+- **Shopping list**: the to-do list's shopping card as before, without
+  "Megvettem"; buying is in the shop (feature 4 above), whose head has the
+  trip, who goes ("Megyek") and "Végeztem". A line put on for a cooking says
+  which (chef's hat, "Paprikás csirke, szombatra"); "Később" lines are
+  greyed with their first day. On the admin pages, the Főzések tab lists
+  the trips (move, send someone, end, drop, the suggestions) and the to-dos
+  show each line's trip and basket.
 - **Reservations** show as a small chef's hat before the level in the
   catalogue (like the not-restocked icon) and on the place page.
 

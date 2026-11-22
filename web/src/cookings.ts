@@ -1,7 +1,16 @@
-import type { CookingOut, IngredientOut, ItemOut, Level, RecipeOut, RequestOut } from './api'
+import type {
+  CookingOut,
+  IngredientOut,
+  ItemOut,
+  Level,
+  RecipeOut,
+  RequestOut,
+  TripOut,
+} from './api'
 import { dayFor } from './days'
 import type { House } from './house'
 import { flatIngredients, ingredientItems, ingredientLevel, standIn } from './recipes'
+import { tripDays } from './shopping'
 import { t } from './strings'
 
 /** What a cooking (or one being planned) is made of. */
@@ -76,15 +85,27 @@ export function cookingNeeds(house: House, plan: Plan): Need[] {
 
 const LACKING: Need['state'][] = ['listed', 'missing']
 
-/** The cooking in one line: everything's there, or how many are lacking. */
-export function cookingStatus(needs: Need[]): { text: string; tone: 'ok' | 'low' | 'out' } {
+/**
+ * The cooking in one line: everything's there, or how many are lacking. With shopping
+ * trips planned, which trips buy them, or what no trip does.
+ */
+export function cookingStatus(
+  needs: Need[],
+  trips: TripOut[] = [],
+): { text: string; tone: 'ok' | 'low' | 'out' } {
   const unlisted = needs.filter((need) => need.state === 'missing')
   if (unlisted.length)
     return { text: t.menu.notListed(unlisted.map(needName).join(', ')), tone: 'out' }
-  const lacking = needs.filter((need) => LACKING.includes(need.state)).length
-  return lacking
-    ? { text: t.menu.missingListed(lacking), tone: 'low' }
-    : { text: t.menu.allThere, tone: 'ok' }
+  const lacking = needs.filter((need) => LACKING.includes(need.state))
+  if (!lacking.length) return { text: t.menu.allThere, tone: 'ok' }
+  if (!trips.length) return { text: t.menu.missingListed(lacking.length), tone: 'low' }
+  const on = lacking.map((need) => trips.find((trip) => trip.id === need.line?.trip_id))
+  const none = lacking.filter((_, index) => !on[index])
+  if (none.length) return { text: t.shop.cookingNoTrip(none.map(needName).join(', ')), tone: 'out' }
+  return {
+    text: t.shop.cookingOnTrips(lacking.length, tripDays(on.filter((trip) => trip !== undefined))),
+    tone: 'low',
+  }
 }
 
 /** An ingredient's name as the cooking shows it. */

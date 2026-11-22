@@ -107,6 +107,51 @@ export const t = {
     laterHint: 'Friss áru egy főzéshez: akkor érdemes megvenni, amikor ideje van.',
     buyFrom: (from: string) => `${from} vehető`,
   },
+  // The shop: ticking lines into the basket, done once home.
+  shop: {
+    title: 'Bevásárlás',
+    open: 'Boltban',
+    openHint:
+      'Boltban: pipáld ki, amit a kosárba teszel, otthon pedig nyomd meg a Végeztem gombot.',
+    // "Pénteki bevásárlás", "Mai bevásárlás".
+    trip: (dayOf: string) => `${dayOf} bevásárlás`,
+    noTrip: 'Nincs beosztva',
+    noTripHint: 'Ezekre nincs tervezett bevásárlás.',
+    later: 'Később',
+    youGo: 'Te mész',
+    goes: (name: string) => `${name} megy`,
+    go: 'Megyek',
+    leave: 'Mégsem megyek',
+    done: (n: number) => (n ? `Végeztem (${n})` : 'Végeztem'),
+    doneHint:
+      'Otthon, elpakolás után: ami a kosárban van, megvettnek számít; a többi a következő bevásárlásra kerül.',
+    basket: (n: number) => `Kosárban (${n})`,
+    inBasketOf: (name: string) => `kosárban · ${name}`,
+    tick: (name: string) => `${name}: kosárba`,
+    untick: (name: string) => `${name}: ki a kosárból`,
+    pick: 'Melyiket vetted? Többet is kipipálhatsz.',
+    kinds: (n: number) => `${n} féle`,
+    nothing: 'Nincs mit venni. 🎉',
+    allIn: 'Minden a kosárban. Otthon, elpakolás után nyomd meg a Végeztem gombot.',
+    wherePut: 'Hova kerülnek? Ezeknek még nincs helyük:',
+    confirm: 'Kész, elpakoltam',
+    cancel: 'Mégse',
+    count: (n: number) => `${n} tétel`,
+    // Planning: the trips on the week's agenda.
+    addTrip: 'Bevásárlás',
+    tripDay: 'Bevásárlás napja',
+    move: 'Áthelyez',
+    remove: 'Törlés',
+    suggested: (day: string) => `Javasolt bevásárlás: ${day}`,
+    suggestedFor: (names: string) => `Erre még nincs bevásárlás: ${names}`,
+    addSuggested: 'Felvesz',
+    onTrip: (dayOf: string) => `${dayOf} bevásárlás`,
+    noTripFor: 'nincs rá bevásárlás',
+    cookingOnTrips: (n: number, trips: string) => `${n} hiányzik · ${trips} bevásárlás`,
+    cookingNoTrip: (names: string) => `⚠ ${names}: nincs rá bevásárlás`,
+    itemsOn: (n: number) => `${n} tétel`,
+    nobodyGoes: 'Még senki nem vállalta',
+  },
   // The meal planner: recipes.
   menu: {
     title: 'Menü',
@@ -265,6 +310,10 @@ export const t = {
       'szombattól',
       'vasárnaptól',
     ],
+    // Of a day: "mai", "pénteki".
+    todayOf: 'mai',
+    tomorrowOf: 'holnapi',
+    weekdaysOf: ['hétfői', 'keddi', 'szerdai', 'csütörtöki', 'pénteki', 'szombati', 'vasárnapi'],
   },
   icons: {
     label: 'Ikon',
@@ -393,6 +442,7 @@ export const t = {
     done: (name: string) => `Kész: ${name}`,
     cancel: (name: string) => `Levetted a listáról: ${name}`,
     remind: (name: string) => `Érdeklődtél: ${name}`,
+    shopped: (n: number) => (n ? `Bevásárlás kész: ${n} tétel` : 'Bevásárlás kész'),
   },
   push: {
     title: 'Értesítések',
@@ -431,6 +481,9 @@ export const t = {
     dropped: (actor: string, name: string) => `${actor} lemondta: ${name}`,
     window: (name: string) => `Ma már veheted: ${name}`,
     windowFor: (day: string) => `Egy főzéshez, ${day}`,
+    tripToday: 'Ma bevásárlás',
+    going: (actor: string, dayOf: string) => `${actor} megy a ${dayOf} bevásárlásra`,
+    shopped: (actor: string) => `${actor} bevásárolt`,
   },
   nickname: {
     prompt: 'Hogy szólítsunk?',
@@ -461,9 +514,17 @@ export const t = {
     saveFailed: 'Nem sikerült menteni. Próbáld újra.',
     pastDay: 'Csak mára vagy későbbre lehet tervezni.',
     cookingChanged: 'Ezt a főzést közben már megfőzték vagy lemondták. Frissítettem.',
+    tripChanged: 'Ez a bevásárlás közben megváltozott. Frissítettem.',
   },
   // The desktop admin pages (#/admin, and the LAN port as Admin).
   admin: {
+    trips: 'Bevásárlások',
+    noTrips: 'Nincs tervezett bevásárlás.',
+    goer: 'Ki megy',
+    tripLines: 'Tételek',
+    endTrip: 'Lezárás',
+    trip: 'Bevásárlás',
+    basketOf: (name: string) => `${name} kosarában`,
     title: 'Admin',
     logIn: 'Belépés',
     logInTitle: 'Belépés adminként',

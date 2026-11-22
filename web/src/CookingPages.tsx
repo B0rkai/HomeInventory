@@ -10,11 +10,13 @@ import {
   recipeOf,
   takesSide,
 } from './cookings'
-import { addDays, dayChip, dayFrom, dayTitle, nextDays, today } from './days'
+import { addDays, dayChip, dayFrom, dayOf, dayTitle, nextDays, today } from './days'
 import { keepsDays } from './groups'
 import { useHouse } from './house'
+import { buyRows, tripFor } from './shopping'
+import { TripWho } from './ShopPage'
 import { LevelName, LevelPicker } from './LevelPicker'
-import { Named, RecipeName } from './Named'
+import { IconTile, Named, RecipeName } from './Named'
 import { missingCount, RECIPE_KINDS } from './recipes'
 import { href } from './route'
 import { t } from './strings'
@@ -60,13 +62,54 @@ function CookingTitle({ cooking }: { cooking: Pick<Plan, 'recipe_id' | 'side_id'
   )
 }
 
-/** The Menu tab's week: the days with cookings on them, each cooking with how it stands. */
+/**
+ * The Menu tab's week: the days with cookings or shopping trips on them, each cooking with
+ * how it stands, each trip with its lines and who goes. A suggested trip is a banner on
+ * top while there is one.
+ */
 export function Week() {
-  const { me, house } = useHouse()
+  const { me, house, actions } = useHouse()
+  const [addingTrip, setAddingTrip] = useState(false)
   if (!house) return null
-  const days = [...new Set(house.cookings.map((cooking) => cooking.day))].sort()
+  const days = [
+    ...new Set([
+      ...house.cookings.map((cooking) => cooking.day),
+      ...house.trips.map((trip) => trip.day),
+    ]),
+  ].sort()
+  const lines = (tripId: number) =>
+    buyRows(
+      house.requests.filter((request) => request.trip_id === tripId),
+      house,
+    ).length
   return (
     <>
+      {house.suggestions.map((suggestion) => (
+        <div key={suggestion.day} className="card suggestion">
+          <div className="section-head">
+            <strong>{t.shop.suggested(dayChip(suggestion.day))}</strong>
+            <button
+              type="button"
+              className="small-button"
+              onClick={() => void actions.addTrip(suggestion.day)}
+            >
+              {t.shop.addSuggested}
+            </button>
+          </div>
+          <p className="small muted">
+            {t.shop.suggestedFor(
+              suggestion.request_ids
+                .map((id) => house.requests.find((request) => request.id === id))
+                .map((request) => {
+                  const item = house.items.find((each) => each.id === request?.item_id)
+                  return item ? fullName(item) : (request?.name ?? '')
+                })
+                .filter(Boolean)
+                .join(', '),
+            )}
+          </p>
+        </div>
+      ))}
       {days.length === 0 && (
         <div className="card">
           <p>{t.menu.noCookings}</p>
@@ -77,10 +120,24 @@ export function Week() {
         <section key={day} className="card agenda-day">
           <h3>{dayTitle(day)}</h3>
           <ul className="item-list">
+            {house.trips
+              .filter((trip) => trip.day === day)
+              .map((trip) => (
+                <li key={`trip-${trip.id}`}>
+                  <a className="item-row" href={href.shop(trip.id)}>
+                    <span className="recipe-line">
+                      <IconTile icon="shopping-cart" name={t.shop.title} kind="item" hue="home" />
+                      <span>{t.shop.title}</span>
+                    </span>
+                    <span className="small muted">{t.shop.itemsOn(lines(trip.id))}</span>
+                  </a>
+                  <TripWho trip={trip} />
+                </li>
+              ))}
             {house.cookings
               .filter((cooking) => cooking.day === day)
               .map((cooking) => {
-                const status = cookingStatus(cookingNeeds(house, cooking))
+                const status = cookingStatus(cookingNeeds(house, cooking), house.trips)
                 return (
                   <li key={cooking.id}>
                     <a className="item-row" href={href.cooking(cooking.id)}>
@@ -106,7 +163,26 @@ export function Week() {
         >
           + {t.menu.addCooking}
         </button>
+        <button
+          type="button"
+          className="secondary small-button"
+          aria-expanded={addingTrip}
+          onClick={() => setAddingTrip(!addingTrip)}
+        >
+          + {t.shop.addTrip}
+        </button>
       </div>
+      {addingTrip && (
+        <section className="card">
+          <h3>{t.shop.tripDay}</h3>
+          <DayChips
+            onPick={(day) => {
+              setAddingTrip(false)
+              void actions.addTrip(day)
+            }}
+          />
+        </section>
+      )}
     </>
   )
 }
@@ -180,8 +256,16 @@ export function PlanPreview({ plan, day }: { plan: Plan; day?: string }) {
       .map((need) => {
         if (need.instead)
           return `${needName(need)} (${t.menu.instead(fullName(need.instead.item))})`
-        const first = need.state === 'missing' && from(need)
-        return first ? `${needName(need)} (${t.todo.buyFrom(dayFrom(first))})` : needName(need)
+        if (need.state !== 'missing') return needName(need)
+        const first = from(need)
+        const notes = [first && t.todo.buyFrom(dayFrom(first))]
+        // With trips planned, the one it'd go on (as the server puts it), or none.
+        if (house.trips.length) {
+          const trip = tripFor(house.trips, first || null, day ?? null)
+          notes.push(trip ? t.shop.onTrip(dayOf(trip.day)) : t.shop.noTripFor)
+        }
+        const said = notes.filter(Boolean)
+        return said.length ? `${needName(need)} (${said.join(', ')})` : needName(need)
       })
       .join(', ')
   const lines: [string, string, string][] = [
@@ -397,6 +481,8 @@ export function NeedList({ needs }: { needs: Need[] }) {
 }
 
 function NeedState({ need }: { need: Need }) {
+  const { house } = useHouse()
+  const trip = house?.trips.find((each) => each.id === need.line?.trip_id)
   switch (need.state) {
     case 'optional':
       return <span className="muted">{t.menu.ifAny}</span>
@@ -414,9 +500,14 @@ function NeedState({ need }: { need: Need }) {
     case 'listed':
       return (
         <span className="on-list">
-          {need.line?.claimed_by_name
-            ? `${t.menu.onList} · ${t.admin.claimedBy(need.line.claimed_by_name)}`
-            : t.menu.onList}
+          {[
+            t.menu.onList,
+            trip && t.shop.onTrip(dayOf(trip.day)),
+            !trip && house?.trips.length && t.shop.noTripFor,
+            need.line?.claimed_by_name && t.admin.claimedBy(need.line.claimed_by_name),
+          ]
+            .filter(Boolean)
+            .join(' · ')}
         </span>
       )
     case 'missing':

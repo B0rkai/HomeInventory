@@ -1,4 +1,4 @@
-import { dayFor, dayTitle } from './days'
+import { dayFor, dayOf, dayTitle } from './days'
 import { t } from './strings'
 
 /** What the server sends for a notification (server/src/homeinventory/notify.py). */
@@ -16,7 +16,10 @@ export type PushMessage = {
     | 'moved'
     | 'dropped'
     | 'window'
-  kind: 'buy' | 'chore' | 'cooking'
+    | 'trip'
+    | 'going'
+    | 'shopped'
+  kind: 'buy' | 'chore' | 'cooking' | 'trip'
   name: string
   variant: string | null
   place: string | null
@@ -24,8 +27,10 @@ export type PushMessage = {
   actor: string | null
   tag: string
   url: string
-  // A cooking's day ("2026-11-22").
+  // A cooking's or a trip's day ("2026-11-22").
   day?: string | null
+  // A trip's lines: how many.
+  count?: number | null
 }
 
 /** The notification's title and body, in Hungarian. */
@@ -79,5 +84,19 @@ export function notificationText(message: PushMessage): { title: string; body: s
         title: t.notify.window(name),
         body: message.day ? t.notify.windowFor(dayFor(message.day)) : place,
       }
+    case 'trip':
+      return {
+        title: t.notify.tripToday,
+        body: [t.shop.itemsOn(message.count ?? 0), message.actor && t.shop.goes(actor)]
+          .filter(Boolean)
+          .join(' · '),
+      }
+    case 'going':
+      return {
+        title: t.notify.going(actor, message.day ? dayOf(message.day) : ''),
+        body: t.shop.itemsOn(message.count ?? 0),
+      }
+    case 'shopped':
+      return { title: t.notify.shopped(actor), body: t.shop.itemsOn(message.count ?? 0) }
   }
 }

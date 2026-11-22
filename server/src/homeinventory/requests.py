@@ -46,7 +46,7 @@ from homeinventory.models import (
     UTCDateTime,
     utcnow,
 )
-from homeinventory.notify import Notifier, message_for
+from homeinventory.notify import Event, Notifier, message_for
 from homeinventory.schedule import History, due_at
 from homeinventory.schemas import (
     ChoreCreate,
@@ -59,6 +59,7 @@ from homeinventory.schemas import (
     RequestKeep,
     RequestOut,
 )
+from homeinventory.trip_lines import assign_trips
 
 router = APIRouter(dependencies=[Depends(current_user), Depends(announce_changes)])
 
@@ -218,7 +219,82 @@ def merge_variant_requests(session: Session, group: list[Item], user: User) -> N
 # Chores
 
 
-def _doer(session: Session, user: User, by: int | None) -> User:
+def check_place(session: Session, request: Request, location_id: int) -> int:
+    """Where an item with no place (a written line taken into the inventory) goes."""
+    if request.item_id is None or request.location_id is not None:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, "Only an item with no place is put somewhere"
+        )
+    return get_or_404(session, Location, location_id).id
+
+
+def needs_place(request: Request) -> bool:
+    """An item with no place that isn't bought just for a cooking: it's put somewhere once
+    bought."""
+    return request.item_id is not None and request.location_id is None and not request.for_cooking
+
+
+def check_picks(session: Session, request: Request, item_ids: list[int]) -> list[Item]:
+    """The variants (or family members) bought of the item a line asks for."""
+    wanted = session.get_one(Item, request.item_id) if request.item_id is not None else None
+    picks = [get_or_404(session, Item, item_id) for item_id in dict.fromkeys(item_ids)]
+    if picks and (
+        wanted is None
+        or any(
+            pick not in variants_of(session, wanted) and pick not in group_of(session, wanted)
+            for pick in picks
+        )
+    ):
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, "Not a variant of the item asked for"
+        )
+    return picks
+
+
+def mark_bought(
+    session: Session, user: User, request: Request, picks: list[Item], put: int | None
+) -> Event:
+    """A line just marked done: what was bought (`picks`, else the item asked for) goes
+    back to plenty where it's needed (or `put`, for an item with no place), kept there from
+    now on if it wasn't; one bought for a cooking that's kept nowhere has no level. Logged;
+    returns what to tell."""
+    event: Event = "done"
+    location_id = put or request.location_id
+    if request.item_id is None:
+        record_request(session, user, Action.DONE, request)
+        return event
+    for item in picks or [session.get_one(Item, request.item_id)]:
+        if location_id is None:
+            # Bought for a cooking, kept nowhere: there's no level to set.
+            record(session, user, Action.DONE, item=item)
+            continue
+        action = Action.DONE
+        # Where any variant (or family member) will do, lots of any of them elsewhere counts.
+        sources = [i.id for i in group_of(session, item)]
+        # Another place stocked up on it: it was fetched from there, not bought. That
+        # place's level stays; nobody books every roll carried upstairs.
+        if session.scalar(
+            select(Stock.id).where(
+                Stock.item_id.in_(sources),
+                Stock.location_id != location_id,
+                Stock.level == Level.LOTS,
+            )
+        ):
+            event, action = "fetched", Action.FETCHED
+        values = {"level": Level.PLENTY, "updated_by_id": user.id, "updated_at": utcnow()}
+        session.execute(
+            insert(Stock)
+            .values(item_id=item.id, location_id=location_id, **values)
+            .on_conflict_do_update(index_elements=[Stock.item_id, Stock.location_id], set_=values)
+        )
+        record(session, user, action, item=item, location_id=location_id)
+        if interchangeable(item):
+            # Bought one: the family comes off the list at its other places too.
+            sync_variants_at(session, group_of(session, item), location_id, user)
+    return event
+
+
+def doer(session: Session, user: User, by: int | None) -> User:
     """Who did the work: whoever marks it, or the person it's marked for. Admin hands work
     out but doesn't do it, so it's never marked for Admin."""
     if by is None:
@@ -339,7 +415,7 @@ WINDOW_TELL_AT = time(7)
 def check_windows(session: Session, notifier: Notifier, now: datetime, tz: ZoneInfo) -> None:
     """Tells everyone about the lines for cookings worth buying from today on: once each,
     from the morning, and only those that waited for today (one open on the day it went on
-    the list was told about with the cooking)."""
+    the list was told about with the cooking) with no shopping trip to buy them on."""
     local = now.astimezone(tz)
     if local.time() < WINDOW_TELL_AT:
         return
@@ -357,7 +433,8 @@ def check_windows(session: Session, notifier: Notifier, now: datetime, tz: ZoneI
         request.window_told = True
     session.commit()
     for request in opening:
-        if request.created_at.astimezone(tz).date() >= today:
+        # A trip is planned for it: that's what's told about.
+        if request.trip_id is not None or request.created_at.astimezone(tz).date() >= today:
             continue
         cooking = request.cooking_id and session.get(Cooking, request.cooking_id)
         message = message_for(session, request, "window", None)
@@ -538,7 +615,7 @@ def complete_chore(
     tells the other), else a request that's done from the start (nobody needs telling).
     `by`: the person who did it, when marked for them."""
     chore = get_or_404(session, Chore, chore_id)
-    user = _doer(session, user, done and done.by)
+    user = doer(session, user, done and done.by)
     now = utcnow()
     closed = {"status": RequestStatus.DONE, "closed_by_id": user.id, "closed_at": now}
     finished = session.execute(
@@ -583,6 +660,9 @@ def list_requests(
 ) -> list[RequestOut]:
     """The open and claimed requests, oldest first, scheduled chores that fell due included."""
     check_due_chores(session, notifier, live, utcnow(), tz)
+    # Lines that went on by any road find their trip.
+    assign_trips(session)
+    session.commit()
     requests = session.scalars(
         select(Request).where(Request.status.in_(ACTIVE)).order_by(Request.id)
     )
@@ -607,6 +687,8 @@ def create_request(
     )
     session.add(request)
     record(session, user, Action.LISTED, name=new.name)
+    session.flush()
+    assign_trips(session)
     session.commit()
     notifier.send(session, user.id, message_for(session, request, "reported", user.display_name))
     return RequestOut.model_validate(request)
@@ -732,26 +814,13 @@ def complete_request(
     the place, kept there from now on if it wasn't. An item with no place (a written line
     taken into the inventory) is put in `location_id` as it's bought, kept there from now on.
     `by`: the person who bought it, when marked for them."""
-    user = _doer(session, user, done and done.by)
+    user = doer(session, user, done and done.by)
     bought = None
     put = None
     if done and done.location_id is not None:
-        asked = get_or_404(session, Request, request_id)
-        if asked.item_id is None or asked.location_id is not None:
-            raise HTTPException(
-                status.HTTP_422_UNPROCESSABLE_CONTENT, "Only an item with no place is put somewhere"
-            )
-        put = get_or_404(session, Location, done.location_id).id
+        put = check_place(session, get_or_404(session, Request, request_id), done.location_id)
     if done and done.item_id is not None:
-        asked = get_or_404(session, Request, request_id)
-        bought = get_or_404(session, Item, done.item_id)
-        wanted = session.get_one(Item, asked.item_id) if asked.item_id is not None else None
-        if wanted is None or (
-            bought not in variants_of(session, wanted) and bought not in group_of(session, wanted)
-        ):
-            raise HTTPException(
-                status.HTTP_422_UNPROCESSABLE_CONTENT, "Not a variant of the item asked for"
-            )
+        [bought] = check_picks(session, get_or_404(session, Request, request_id), [done.item_id])
     request = _transition(
         session,
         request_id,
@@ -760,38 +829,7 @@ def complete_request(
         closed_by_id=user.id,
         closed_at=utcnow(),
     )
-    event = "done"
-    action = Action.DONE
-    location_id = put or request.location_id
-    if request.item_id is not None and location_id is None:
-        # Bought for a cooking, kept nowhere: there's no level to set.
-        record(session, user, action, item=bought or session.get_one(Item, request.item_id))
-    elif request.item_id is not None:
-        item = bought or session.get_one(Item, request.item_id)
-        # Where any variant (or family member) will do, lots of any of them elsewhere counts.
-        sources = [i.id for i in group_of(session, item)]
-        # Another place stocked up on it: it was fetched from there, not bought. That
-        # place's level stays; nobody books every roll carried upstairs.
-        if session.scalar(
-            select(Stock.id).where(
-                Stock.item_id.in_(sources),
-                Stock.location_id != location_id,
-                Stock.level == Level.LOTS,
-            )
-        ):
-            event, action = "fetched", Action.FETCHED
-        values = {"level": Level.PLENTY, "updated_by_id": user.id, "updated_at": utcnow()}
-        session.execute(
-            insert(Stock)
-            .values(item_id=item.id, location_id=location_id, **values)
-            .on_conflict_do_update(index_elements=[Stock.item_id, Stock.location_id], set_=values)
-        )
-        record(session, user, action, item=item, location_id=location_id)
-        if interchangeable(item):
-            # Bought one: the family comes off the list at its other places too.
-            sync_variants_at(session, group_of(session, item), location_id, user)
-    else:
-        record_request(session, user, action, request)
+    event = mark_bought(session, user, request, [bought] if bought else [], put)
     session.commit()
     notifier.send(
         session, user.id, message_for(session, request, event, user.display_name, item=bought)

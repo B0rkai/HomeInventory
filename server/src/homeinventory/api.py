@@ -15,6 +15,7 @@ from homeinventory.push import router as push_router
 from homeinventory.recipes import router as recipes_router
 from homeinventory.requests import router as requests_router
 from homeinventory.schemas import Health, UserOut, UserUpdate
+from homeinventory.trips import router as trips_router
 
 router = APIRouter(prefix="/api/v1")
 
@@ -71,5 +72,6 @@ router.include_router(requests_router)
 router.include_router(push_router)
 router.include_router(recipes_router)
 router.include_router(cookings_router)
+router.include_router(trips_router)
 router.include_router(activity_router)
 router.include_router(admin_router)

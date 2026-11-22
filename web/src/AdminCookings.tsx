@@ -6,6 +6,7 @@ import { dayTitle, today } from './days'
 import { useHouse } from './house'
 import { RecipeName } from './Named'
 import { RECIPE_KINDS } from './recipes'
+import { buyRows } from './shopping'
 import { t } from './strings'
 
 /** The planned cookings in a table, each changed or marked cooked below its row; a new
@@ -53,7 +54,7 @@ export function AdminCookings() {
             </thead>
             <tbody>
               {house.cookings.map((cooking) => {
-                const status = cookingStatus(cookingNeeds(house, cooking))
+                const status = cookingStatus(cookingNeeds(house, cooking), house.trips)
                 const editing = open !== 'new' && open?.id === cooking.id ? open.what : undefined
                 return [
                   <tr key={cooking.id}>
@@ -97,6 +98,127 @@ export function AdminCookings() {
                     </tr>
                   ),
                 ]
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <AdminTrips people={people} />
+    </>
+  )
+}
+
+/** The shopping trips: a new one (or a suggested one), each moved, given to someone, ended
+ * (buying what's in its goer's basket) or dropped. */
+function AdminTrips({ people }: { people: UserOut[] }) {
+  const { house, actions } = useHouse()
+  const [day, setDay] = useState(today())
+  if (!house) return null
+  const lines = (tripId: number) =>
+    buyRows(
+      house.requests.filter((request) => request.trip_id === tripId),
+      house,
+    ).length
+  return (
+    <>
+      <h3 className="admin-section">{t.admin.trips}</h3>
+      <div className="admin-filters">
+        <input
+          type="date"
+          aria-label={t.shop.tripDay}
+          min={today()}
+          value={day}
+          onChange={(event) => setDay(event.target.value)}
+        />
+        <button type="button" disabled={!day} onClick={() => void actions.addTrip(day)}>
+          + {t.shop.addTrip}
+        </button>
+        {house.suggestions.map((suggestion) => (
+          <button
+            key={suggestion.day}
+            type="button"
+            className="secondary"
+            title={t.shop.suggestedFor(String(suggestion.request_ids.length))}
+            onClick={() => void actions.addTrip(suggestion.day)}
+          >
+            {t.shop.suggested(dayTitle(suggestion.day))} · {t.shop.addSuggested}
+          </button>
+        ))}
+      </div>
+      {house.trips.length === 0 ? (
+        <p className="muted">{t.admin.noTrips}</p>
+      ) : (
+        <div className="table-wrap">
+          <table className="admin-table">
+            <thead>
+              <tr>
+                <th>{t.admin.day}</th>
+                <th>{t.admin.goer}</th>
+                <th>{t.admin.tripLines}</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {house.trips.map((trip) => {
+                const goer = people.find((person) => person.id === trip.goer_id)
+                const basket = house.requests.filter(
+                  (request) => goer && request.basket_by_id === goer.id,
+                ).length
+                return (
+                  <tr key={trip.id}>
+                    <td>
+                      <input
+                        type="date"
+                        className="date-input"
+                        aria-label={t.shop.move}
+                        min={today()}
+                        value={trip.day}
+                        onChange={(event) =>
+                          event.target.value && void actions.moveTrip(trip.id, event.target.value)
+                        }
+                      />
+                    </td>
+                    <td>
+                      <select
+                        aria-label={t.admin.goer}
+                        value={trip.goer_id ?? ''}
+                        onChange={(event) =>
+                          event.target.value
+                            ? void actions.assignTrip(trip.id, Number(event.target.value))
+                            : void actions.leaveTrip(trip.id)
+                        }
+                      >
+                        <option value="">{t.admin.nobody}</option>
+                        {people.map((person) => (
+                          <option key={person.id} value={person.id}>
+                            {person.display_name}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
+                    <td className="small">
+                      {t.shop.itemsOn(lines(trip.id))}
+                      {basket > 0 && ` · ${t.shop.basket(basket)}`}
+                    </td>
+                    <td className="edit-cell">
+                      <button
+                        type="button"
+                        className="small-button"
+                        title={t.shop.doneHint}
+                        onClick={() => actions.finishShopping(trip.id, [], goer)}
+                      >
+                        {basket ? t.shop.done(basket) : t.admin.endTrip}
+                      </button>{' '}
+                      <button
+                        type="button"
+                        className="danger small-button"
+                        onClick={() => void actions.deleteTrip(trip.id)}
+                      >
+                        {t.shop.remove}
+                      </button>
+                    </td>
+                  </tr>
+                )
               })}
             </tbody>
           </table>

@@ -1,7 +1,7 @@
 import { type ReactNode, useState } from 'react'
 import type { ItemOut, RequestOut } from './api'
 import { cookingName } from './cookings'
-import { dayFor, dayFrom, today } from './days'
+import { cap, dayFor, dayFrom, dayOf, today } from './days'
 import { type House, needsPlace, useHouse } from './house'
 import { IconArt } from './IconArt'
 import { LevelName } from './LevelPicker'
@@ -265,7 +265,8 @@ function Sections({ requests }: { requests: RequestOut[] }) {
         }
         name={fullName(item)}
         requests={wanted}
-        doneLabel={lots.length ? t.todo.refilled : t.todo.bought}
+        // Bought in the shop view (ticked into the basket); a refill is fetched here.
+        doneLabel={lots.length ? t.todo.refilled : undefined}
         // Written on the list by hand: once bought, it can go into the inventory.
         keep={item.id < 0 ? wanted[0] : undefined}
         // Any of several variants will do: done asks which was bought.
@@ -297,6 +298,7 @@ function Sections({ requests }: { requests: RequestOut[] }) {
         )}
         {wanted.some(needsPlace) && <p className="small muted">{t.todo.noPlaceYet}</p>}
         <CookingNote requests={wanted} />
+        <TripNote requests={wanted} />
         {laterFrom(item.id) && (
           <p className="small muted">{t.todo.buyFrom(dayFrom(laterFrom(item.id)!))}</p>
         )}
@@ -362,6 +364,9 @@ function Sections({ requests }: { requests: RequestOut[] }) {
             <h3>{t.todo.shopping}</h3>
             <span className="head-actions">
               {/* A list of only uncategorised items has no group heading to put it on. */}
+              <a className="button small-button" href={href.shop()} title={t.shop.openHint}>
+                <IconArt name="shopping-cart" /> {t.shop.open}
+              </a>
               {!headed && claimAll(toBuy)}
               <ShareButton text={shoppingText(shopping, buying, house, headed, later, laterFrom)} />
             </span>
@@ -465,6 +470,22 @@ function CookingNote({ requests }: { requests: RequestOut[] }) {
   )
 }
 
+/** The trip a line is bought on, and whose basket it's in. */
+function TripNote({ requests }: { requests: RequestOut[] }) {
+  const { house } = useHouse()
+  if (!house) return null
+  const trip = house.trips.find((each) => requests.some((request) => request.trip_id === each.id))
+  const basket = requests.find((request) => request.basket_by_id !== null)
+  if (!trip && !basket) return null
+  return (
+    <p className="small muted">
+      {trip && t.shop.onTrip(cap(dayOf(trip.day)))}
+      {trip && basket && ' · '}
+      {basket && t.shop.inBasketOf(basket.basket_by_name ?? '')}
+    </p>
+  )
+}
+
 /** Hands the text to the phone's share sheet, or copies it where there is none. */
 function ShareButton({ text }: { text: string }) {
   const { actions } = useHouse()
@@ -506,7 +527,8 @@ function RequestRow({
   title: ReactNode
   name: string
   requests: RequestOut[]
-  doneLabel: string
+  // Unset: no done button (a line to buy is bought in the shop view).
+  doneLabel?: string
   // A line written on the list, which can be bought into the inventory.
   keep?: RequestOut
   // Where any of these variants will do: done asks which one was bought.
@@ -610,15 +632,17 @@ function RequestRow({
                 {t.todo.keep}
               </button>
             )}
-            <button
-              type="button"
-              className="small-button"
-              onClick={() =>
-                variants || askPlace ? setChoosing(!choosing) : actions.act('done', ids(requests))
-              }
-            >
-              ✓ {doneLabel}
-            </button>
+            {doneLabel && (
+              <button
+                type="button"
+                className="small-button"
+                onClick={() =>
+                  variants || askPlace ? setChoosing(!choosing) : actions.act('done', ids(requests))
+                }
+              >
+                ✓ {doneLabel}
+              </button>
+            )}
           </div>
         )}
       </div>

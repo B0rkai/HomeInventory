@@ -30,6 +30,7 @@ from homeinventory.models import (
     utcnow,
 )
 from homeinventory.shelf import ShelfLife
+from homeinventory.trip_lines import assign_trips
 
 AT_HOME = (Level.PLENTY, Level.LOTS)
 # Fuller is more; out first is the place to buy it for.
@@ -162,10 +163,11 @@ def list_missing(
 
 
 def settle(session: Session, user: User) -> list[Request]:
-    """Points each active line of an item at the earliest planned cooking lacking it, and
+    """Points each active line of an item at the earliest planned cooking lacking it,
     dates when it's worth buying from (only a line put on for a cooking: a shortage is
-    bought now). A line put on for a cooking that none lacks now goes, unless someone's
-    buying it: those are returned, for telling them."""
+    bought now), and puts each line on its shopping trip. A line put on for a cooking that
+    none lacks now goes, unless someone's buying it: those are returned, for telling
+    them."""
     house = House(session)
     shelf = ShelfLife(session)
     lacks = [
@@ -202,6 +204,7 @@ def settle(session: Session, user: User) -> list[Request]:
         request.closed_by_id = user.id
         request.closed_at = utcnow()
     session.flush()
+    assign_trips(session)
     return left
 
 

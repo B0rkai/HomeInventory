@@ -64,6 +64,20 @@ import {
   type GroupCreate,
   type GroupOut,
   type GroupUpdate,
+  assignTrip,
+  createTrip,
+  deleteTrip,
+  finishShopping,
+  goOnTrip,
+  leaveTrip,
+  listTripSuggestions,
+  listTrips,
+  putInBasket,
+  takeFromBasket,
+  updateTrip,
+  type PlacePut,
+  type TripOut,
+  type TripSuggestion,
 } from './api'
 import { t } from './strings'
 import { findItem, fullName } from './variants'
@@ -80,6 +94,10 @@ export type House = {
   recipes: RecipeOut[]
   // The planned ones, earliest first.
   cookings: CookingOut[]
+  // The shopping trips not ended, earliest first, and the days that would cover the lines
+  // a cooking waits for that none does.
+  trips: TripOut[]
+  suggestions: TripSuggestion[]
 }
 
 export type RequestAction = 'claim' | 'unclaim' | 'done' | 'cancel' | 'remind'
@@ -187,6 +205,16 @@ function readCache(userId: number): Cached | undefined {
       item.keeps_any_time ??= false
     }
     for (const request of cached.house.requests) request.buy_from ??= null
+    // Before shopping trips and the basket.
+    cached.house.trips ??= []
+    cached.house.suggestions ??= []
+    for (const request of cached.house.requests) {
+      request.trip_id ??= null
+      request.basket_by_id ??= null
+      request.basket_by_name ??= null
+      request.basket_at ??= null
+      request.basket_items ??= []
+    }
     return cached
   } catch {
     return undefined
@@ -226,17 +254,29 @@ export function useHouseState(me: UserOut, onError: (message: string) => void) {
   }, [house])
 
   const reload = useCallback(async () => {
-    const [locations, items, groups, stock, chores, requests, recipes, cookings] =
-      await Promise.all([
-        listLocations(),
-        listItems(),
-        listGroups(),
-        listStock(),
-        listChores(),
-        listRequests(),
-        listRecipes(),
-        listCookings(),
-      ]).catch(() => [])
+    const [
+      locations,
+      items,
+      groups,
+      stock,
+      chores,
+      requests,
+      recipes,
+      cookings,
+      trips,
+      suggestions,
+    ] = await Promise.all([
+      listLocations(),
+      listItems(),
+      listGroups(),
+      listStock(),
+      listChores(),
+      listRequests(),
+      listRecipes(),
+      listCookings(),
+      listTrips(),
+      listTripSuggestions(),
+    ]).catch(() => [])
     if (
       locations?.data &&
       items?.data &&
@@ -245,7 +285,9 @@ export function useHouseState(me: UserOut, onError: (message: string) => void) {
       chores?.data &&
       requests?.data &&
       recipes?.data &&
-      cookings?.data
+      cookings?.data &&
+      trips?.data &&
+      suggestions?.data
     ) {
       const loaded = {
         locations: locations.data,
@@ -256,6 +298,8 @@ export function useHouseState(me: UserOut, onError: (message: string) => void) {
         requests: requests.data,
         recipes: recipes.data,
         cookings: cookings.data,
+        trips: trips.data,
+        suggestions: suggestions.data,
       }
       setHouse(loaded)
       setLoadError(undefined)
@@ -452,6 +496,11 @@ export function useHouseState(me: UserOut, onError: (message: string) => void) {
       cooking_id: null,
       for_cooking: false,
       buy_from: null,
+      trip_id: null,
+      basket_by_id: null,
+      basket_by_name: null,
+      basket_at: null,
+      basket_items: [],
     }),
     [me],
   )
@@ -697,6 +746,73 @@ export function useHouseState(me: UserOut, onError: (message: string) => void) {
         if (ok) await reload()
         return Boolean(ok)
       },
+      /** Plans a shopping trip; lines go on it. */
+      async addTrip(day: string) {
+        const trip = (await change(createTrip({ body: { day } }), { 422: t.errors.pastDay }))?.data
+        if (trip) await reload()
+        return trip
+      },
+      async moveTrip(id: number, day: string) {
+        const trip = (
+          await change(updateTrip({ path: { trip_id: id }, body: { day } }), {
+            409: t.errors.tripChanged,
+            422: t.errors.pastDay,
+          })
+        )?.data
+        if (trip) await reload()
+        return trip
+      },
+      async deleteTrip(id: number) {
+        const ok = await change(deleteTrip({ path: { trip_id: id } }), {
+          409: t.errors.tripChanged,
+        })
+        if (ok) await reload()
+        return Boolean(ok)
+      },
+      /** "Megyek": the trip's lines are mine. */
+      async goOnTrip(id: number) {
+        const ok = await change(goOnTrip({ path: { trip_id: id } }), {
+          409: t.errors.tripChanged,
+        })
+        if (ok) await reload()
+      },
+      async leaveTrip(id: number) {
+        const ok = await change(leaveTrip({ path: { trip_id: id } }), {
+          409: t.errors.tripChanged,
+        })
+        if (ok) await reload()
+      },
+      /** Sends someone on a trip (the admin pages). */
+      async assignTrip(id: number, userId: number) {
+        const ok = await change(assignTrip({ path: { trip_id: id }, body: { user_id: userId } }), {
+          409: t.errors.tripChanged,
+        })
+        if (ok) await reload()
+      },
+      /** Ticks lines into my basket (`itemIds`: the ones picked where any will do), or out. */
+      async basket(ids: number[], itemIds: number[] | null) {
+        const results = await Promise.all(
+          ids.map((id) =>
+            change(
+              itemIds === null
+                ? takeFromBasket({ path: { request_id: id } })
+                : putInBasket({ path: { request_id: id }, body: { item_ids: itemIds } }),
+              { 409: t.errors.requestChanged },
+            ),
+          ),
+        )
+        const changed = new Map(results.flatMap((r) => (r ? [[r.data.id, r.data]] : [])))
+        setHouse((h) => h && { ...h, requests: h.requests.map((r) => changed.get(r.id) ?? r) })
+      },
+      /** Back from the shop: my basket (or `by`'s) is bought, `tripId` ends. */
+      async finishShopping(tripId: number | null, places: PlacePut[], by?: number) {
+        const ok = await change(finishShopping({ body: { trip_id: tripId, places, by } }), {
+          409: t.errors.tripChanged,
+          422: t.errors.requestChanged,
+        })
+        await reload()
+        return Boolean(ok)
+      },
       /** Writes something on the shopping list that isn't kept track of. */
       async addToList(name: string) {
         const request = (await change(createRequest({ body: { name } })))?.data
@@ -873,6 +989,70 @@ export function useHouseState(me: UserOut, onError: (message: string) => void) {
       },
       /** Makes a chore due now, at once (the admin pages, to give it to someone next). */
       reportChoreNow: send.reportChore,
+      /** Ticks lines into my basket in the shop, or out (`itemIds` null); shown at once. */
+      basket(all: number[], itemIds: number[] | null) {
+        const ids = all.filter((id) => id > 0)
+        if (!ids.length) return
+        const now = new Date().toISOString()
+        setHouse(
+          (h) =>
+            h && {
+              ...h,
+              requests: h.requests.map((r) =>
+                !ids.includes(r.id)
+                  ? r
+                  : itemIds === null
+                    ? {
+                        ...r,
+                        basket_by_id: null,
+                        basket_by_name: null,
+                        basket_at: null,
+                        basket_items: [],
+                      }
+                    : {
+                        ...r,
+                        status: 'claimed' as const,
+                        claimed_by_id: me.id,
+                        claimed_by_name: me.display_name,
+                        basket_by_id: me.id,
+                        basket_by_name: me.display_name,
+                        basket_at: r.basket_at ?? now,
+                        basket_items: itemIds,
+                      },
+              ),
+            },
+        )
+        void send.basket(ids, itemIds)
+      },
+      /**
+       * Back from the shop, things put away: the basket is bought, undoable for a moment.
+       * `places`: where each item with no place goes; `by`: whose basket (the admin pages).
+       */
+      finishShopping(tripId: number | null, places: PlacePut[], by?: UserOut) {
+        const whose = (by ?? me).id
+        // Things, not lines: an item wanted in two places is one.
+        const count = new Set(
+          known.current?.requests
+            .filter((r) => r.basket_by_id === whose)
+            .map((r) => r.item_id ?? -r.id),
+        ).size
+        defer({
+          label: t.undo.shopped(count),
+          show: (h) => ({
+            ...h,
+            requests: h.requests.filter((r) => r.basket_by_id !== whose),
+            trips: h.trips.filter((trip) => trip.id !== tripId),
+          }),
+          send: () => send.finishShopping(tripId, places, by?.id),
+          calls: [
+            {
+              method: 'POST',
+              path: '/shopping/done',
+              body: { trip_id: tripId, places, by: by?.id },
+            },
+          ],
+        })
+      },
       /** Sets a level, undoable for a moment; picking another first replaces it. */
       setLevel(locationId: number, itemId: number, level: Level) {
         const key = stockKey(locationId, itemId)

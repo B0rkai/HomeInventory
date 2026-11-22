@@ -386,11 +386,22 @@ class Request(Base):
     buy_from: Mapped[date | None] = mapped_column(Date)
     # Whether the push for that day coming has gone (or there's nothing to tell).
     window_told: Mapped[bool] = mapped_column(default=False, server_default=false())
+    # The shopping trip it's bought on: the one inside its window, settled with the line
+    # (`trips.py`); unset: no trip fits.
+    trip_id: Mapped[int | None] = mapped_column(
+        ForeignKey("shopping_trips.id", ondelete="SET NULL"), index=True
+    )
+    # Ticked in the shop: in someone's basket, bought once they say they're done. Where
+    # any variant (or family member) will do, the ones picked; empty: the item asked for.
+    basket_by_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    basket_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    basket_items: Mapped[list[int]] = mapped_column(JSON, default=list, server_default="[]")
 
     created_by: Mapped[User | None] = relationship(foreign_keys=[created_by_id], lazy="joined")
     claimed_by: Mapped[User | None] = relationship(foreign_keys=[claimed_by_id], lazy="joined")
     closed_by: Mapped[User | None] = relationship(foreign_keys=[closed_by_id], lazy="joined")
     reminded_by: Mapped[User | None] = relationship(foreign_keys=[reminded_by_id], lazy="joined")
+    basket_by: Mapped[User | None] = relationship(foreign_keys=[basket_by_id], lazy="joined")
 
     @property
     def created_by_name(self) -> str | None:
@@ -403,6 +414,10 @@ class Request(Base):
     @property
     def reminded_by_name(self) -> str | None:
         return self.reminded_by and self.reminded_by.display_name
+
+    @property
+    def basket_by_name(self) -> str | None:
+        return self.basket_by and self.basket_by.display_name
 
 
 class PushSubscription(Base):
@@ -550,6 +565,31 @@ class Cooking(Base):
     @property
     def created_by_name(self) -> str | None:
         return self.created_by and self.created_by.display_name
+
+
+class ShoppingTrip(Base):
+    """A day someone goes shopping, until they're back. The lines bought on it point at it
+    (`Request.trip_id`, settled in `trips.py`); one never ended moves on a day."""
+
+    __tablename__ = "shopping_trips"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    # The household's local day.
+    day: Mapped[date] = mapped_column(Date)
+    # Who goes, once someone says so; the lines joining it are theirs too.
+    goer_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    created_by_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+    # Set once whoever went is done; an ended one is history.
+    ended_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    # The day the morning push about it went, so it goes once a day.
+    told_on: Mapped[date | None] = mapped_column(Date)
+
+    goer: Mapped[User | None] = relationship(foreign_keys=[goer_id], lazy="joined")
+
+    @property
+    def goer_name(self) -> str | None:
+        return self.goer and self.goer.display_name
 
 
 class Action(StrEnum):

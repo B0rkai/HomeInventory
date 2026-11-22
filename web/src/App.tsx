@@ -19,6 +19,7 @@ import { RecipeEditPage, RecipePage } from './RecipePage'
 import { href, useRoute, type Route } from './route'
 import { t } from './strings'
 import { ago } from './time'
+import { ShopPage } from './ShopPage'
 import { TodoPage } from './TodoPage'
 import { UndoBar } from './UndoBar'
 
@@ -248,6 +249,7 @@ function Page() {
   if (route.page === 'recipeEdit') return <RecipeEditPage key={route.id ?? 'new'} id={route.id} />
   if (route.page === 'todo') return <TodoPage view={route.view} />
   if (route.page === 'log') return <LogPage />
+  if (route.page === 'shop') return <ShopPage tab={route.tab} />
   return <Home />
 }
 
@@ -272,7 +274,9 @@ function NavBar() {
         ? 'items'
         : ['recipe', 'recipeEdit', 'plan', 'cooking'].includes(route.page)
           ? 'menu'
-          : route.page
+          : route.page === 'shop'
+            ? 'todo'
+            : route.page
 
   return (
     <nav className="tabbar">

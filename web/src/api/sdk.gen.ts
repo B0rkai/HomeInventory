@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { AssignRequestData, AssignRequestErrors, AssignRequestResponses, CancelRequestData, CancelRequestErrors, CancelRequestResponses, ClaimRequestData, ClaimRequestErrors, ClaimRequestResponses, CompleteChoreData, CompleteChoreErrors, CompleteChoreResponses, CompleteCookingData, CompleteCookingErrors, CompleteCookingResponses, CompleteRequestData, CompleteRequestErrors, CompleteRequestResponses, CreateChoreData, CreateChoreErrors, CreateChoreResponses, CreateCookingData, CreateCookingErrors, CreateCookingResponses, CreateGroupData, CreateGroupErrors, CreateGroupResponses, CreateItemData, CreateItemErrors, CreateItemResponses, CreateLocationData, CreateLocationErrors, CreateLocationResponses, CreateRecipeData, CreateRecipeErrors, CreateRecipeResponses, CreateRequestData, CreateRequestErrors, CreateRequestResponses, DeleteChoreData, DeleteChoreErrors, DeleteChoreResponses, DeleteCookingData, DeleteCookingErrors, DeleteCookingResponses, DeleteGroupData, DeleteGroupErrors, DeleteGroupResponses, DeleteItemData, DeleteItemErrors, DeleteItemResponses, DeleteLocationData, DeleteLocationErrors, DeleteLocationResponses, DeleteRecipeData, DeleteRecipeErrors, DeleteRecipeResponses, DeleteSubscriptionData, DeleteSubscriptionErrors, DeleteSubscriptionResponses, GetCurrentUserData, GetCurrentUserResponses, GetHealthData, GetHealthResponses, GetPushKeyData, GetPushKeyResponses, KeepRequestData, KeepRequestErrors, KeepRequestResponses, ListActivityData, ListActivityErrors, ListActivityResponses, ListChoresData, ListChoresResponses, ListCookingsData, ListCookingsResponses, ListGroupsData, ListGroupsResponses, ListItemsData, ListItemsResponses, ListLocationsData, ListLocationsResponses, ListRecipesData, ListRecipesResponses, ListRequestsData, ListRequestsResponses, ListStockData, ListStockResponses, ListSubscriptionsData, ListSubscriptionsResponses, ListUsersData, ListUsersResponses, LogInData, LogInErrors, LogInResponses, LogOutData, LogOutResponses, MoveStockData, MoveStockErrors, MoveStockResponses, RemindRequestData, RemindRequestErrors, RemindRequestResponses, RemoveStockData, RemoveStockErrors, RemoveStockResponses, ReportChoreData, ReportChoreErrors, ReportChoreResponses, RequestStockData, RequestStockErrors, RequestStockResponses, SetStockData, SetStockErrors, SetStockResponses, StreamEventsData, StreamEventsResponses, SubscribeData, SubscribeErrors, SubscribeResponses, UnclaimRequestData, UnclaimRequestErrors, UnclaimRequestResponses, UnsubscribeData, UnsubscribeErrors, UnsubscribeResponses, UpdateChoreData, UpdateChoreErrors, UpdateChoreResponses, UpdateCookingData, UpdateCookingErrors, UpdateCookingResponses, UpdateCurrentUserData, UpdateCurrentUserErrors, UpdateCurrentUserResponses, UpdateGroupData, UpdateGroupErrors, UpdateGroupResponses, UpdateItemData, UpdateItemErrors, UpdateItemResponses, UpdateLocationData, UpdateLocationErrors, UpdateLocationResponses, UpdateRecipeData, UpdateRecipeErrors, UpdateRecipeResponses, UpdateUserData, UpdateUserErrors, UpdateUserResponses } from './types.gen';
+import type { AssignRequestData, AssignRequestErrors, AssignRequestResponses, AssignTripData, AssignTripErrors, AssignTripResponses, CancelRequestData, CancelRequestErrors, CancelRequestResponses, ClaimRequestData, ClaimRequestErrors, ClaimRequestResponses, CompleteChoreData, CompleteChoreErrors, CompleteChoreResponses, CompleteCookingData, CompleteCookingErrors, CompleteCookingResponses, CompleteRequestData, CompleteRequestErrors, CompleteRequestResponses, CreateChoreData, CreateChoreErrors, CreateChoreResponses, CreateCookingData, CreateCookingErrors, CreateCookingResponses, CreateGroupData, CreateGroupErrors, CreateGroupResponses, CreateItemData, CreateItemErrors, CreateItemResponses, CreateLocationData, CreateLocationErrors, CreateLocationResponses, CreateRecipeData, CreateRecipeErrors, CreateRecipeResponses, CreateRequestData, CreateRequestErrors, CreateRequestResponses, CreateTripData, CreateTripErrors, CreateTripResponses, DeleteChoreData, DeleteChoreErrors, DeleteChoreResponses, DeleteCookingData, DeleteCookingErrors, DeleteCookingResponses, DeleteGroupData, DeleteGroupErrors, DeleteGroupResponses, DeleteItemData, DeleteItemErrors, DeleteItemResponses, DeleteLocationData, DeleteLocationErrors, DeleteLocationResponses, DeleteRecipeData, DeleteRecipeErrors, DeleteRecipeResponses, DeleteSubscriptionData, DeleteSubscriptionErrors, DeleteSubscriptionResponses, DeleteTripData, DeleteTripErrors, DeleteTripResponses, FinishShoppingData, FinishShoppingErrors, FinishShoppingResponses, GetCurrentUserData, GetCurrentUserResponses, GetHealthData, GetHealthResponses, GetPushKeyData, GetPushKeyResponses, GoOnTripData, GoOnTripErrors, GoOnTripResponses, KeepRequestData, KeepRequestErrors, KeepRequestResponses, LeaveTripData, LeaveTripErrors, LeaveTripResponses, ListActivityData, ListActivityErrors, ListActivityResponses, ListChoresData, ListChoresResponses, ListCookingsData, ListCookingsResponses, ListGroupsData, ListGroupsResponses, ListItemsData, ListItemsResponses, ListLocationsData, ListLocationsResponses, ListRecipesData, ListRecipesResponses, ListRequestsData, ListRequestsResponses, ListStockData, ListStockResponses, ListSubscriptionsData, ListSubscriptionsResponses, ListTripsData, ListTripsResponses, ListTripSuggestionsData, ListTripSuggestionsResponses, ListUsersData, ListUsersResponses, LogInData, LogInErrors, LogInResponses, LogOutData, LogOutResponses, MoveStockData, MoveStockErrors, MoveStockResponses, PutInBasketData, PutInBasketErrors, PutInBasketResponses, RemindRequestData, RemindRequestErrors, RemindRequestResponses, RemoveStockData, RemoveStockErrors, RemoveStockResponses, ReportChoreData, ReportChoreErrors, ReportChoreResponses, RequestStockData, RequestStockErrors, RequestStockResponses, SetStockData, SetStockErrors, SetStockResponses, StreamEventsData, StreamEventsResponses, SubscribeData, SubscribeErrors, SubscribeResponses, TakeFromBasketData, TakeFromBasketErrors, TakeFromBasketResponses, UnclaimRequestData, UnclaimRequestErrors, UnclaimRequestResponses, UnsubscribeData, UnsubscribeErrors, UnsubscribeResponses, UpdateChoreData, UpdateChoreErrors, UpdateChoreResponses, UpdateCookingData, UpdateCookingErrors, UpdateCookingResponses, UpdateCurrentUserData, UpdateCurrentUserErrors, UpdateCurrentUserResponses, UpdateGroupData, UpdateGroupErrors, UpdateGroupResponses, UpdateItemData, UpdateItemErrors, UpdateItemResponses, UpdateLocationData, UpdateLocationErrors, UpdateLocationResponses, UpdateRecipeData, UpdateRecipeErrors, UpdateRecipeResponses, UpdateTripData, UpdateTripErrors, UpdateTripResponses, UpdateUserData, UpdateUserErrors, UpdateUserResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -555,6 +555,124 @@ export const updateCooking = <ThrowOnError extends boolean = false>(options: Opt
  */
 export const completeCooking = <ThrowOnError extends boolean = false>(options: Options<CompleteCookingData, ThrowOnError>): RequestResult<CompleteCookingResponses, CompleteCookingErrors, ThrowOnError> => (options.client ?? client).post<CompleteCookingResponses, CompleteCookingErrors, ThrowOnError>({
     url: '/api/v1/cookings/{cooking_id}/done',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * List Trips
+ *
+ * The trips not ended, earliest first.
+ */
+export const listTrips = <ThrowOnError extends boolean = false>(options?: Options<ListTripsData, ThrowOnError>): RequestResult<ListTripsResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ListTripsResponses, unknown, ThrowOnError>({ url: '/api/v1/trips', ...options });
+
+/**
+ * Create Trip
+ *
+ * Plans a trip for a day: the lines whose window holds it go on it.
+ */
+export const createTrip = <ThrowOnError extends boolean = false>(options: Options<CreateTripData, ThrowOnError>): RequestResult<CreateTripResponses, CreateTripErrors, ThrowOnError> => (options.client ?? client).post<CreateTripResponses, CreateTripErrors, ThrowOnError>({
+    url: '/api/v1/trips',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * List Trip Suggestions
+ *
+ * The fewest days that would cover the lines a cooking waits for and no trip does.
+ */
+export const listTripSuggestions = <ThrowOnError extends boolean = false>(options?: Options<ListTripSuggestionsData, ThrowOnError>): RequestResult<ListTripSuggestionsResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ListTripSuggestionsResponses, unknown, ThrowOnError>({ url: '/api/v1/trips/suggestions', ...options });
+
+/**
+ * Delete Trip
+ *
+ * Drops a planned trip: its lines move to another that fits, if any. Claims stay.
+ */
+export const deleteTrip = <ThrowOnError extends boolean = false>(options: Options<DeleteTripData, ThrowOnError>): RequestResult<DeleteTripResponses, DeleteTripErrors, ThrowOnError> => (options.client ?? client).delete<DeleteTripResponses, DeleteTripErrors, ThrowOnError>({ url: '/api/v1/trips/{trip_id}', ...options });
+
+/**
+ * Update Trip
+ *
+ * Moves a trip to another day; its lines follow the windows.
+ */
+export const updateTrip = <ThrowOnError extends boolean = false>(options: Options<UpdateTripData, ThrowOnError>): RequestResult<UpdateTripResponses, UpdateTripErrors, ThrowOnError> => (options.client ?? client).patch<UpdateTripResponses, UpdateTripErrors, ThrowOnError>({
+    url: '/api/v1/trips/{trip_id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Go On Trip
+ *
+ * Says "I'm going": the trip's open lines are theirs, and those joining it later. Only
+ * a trip nobody goes on yet; the other is told.
+ */
+export const goOnTrip = <ThrowOnError extends boolean = false>(options: Options<GoOnTripData, ThrowOnError>): RequestResult<GoOnTripResponses, GoOnTripErrors, ThrowOnError> => (options.client ?? client).post<GoOnTripResponses, GoOnTripErrors, ThrowOnError>({ url: '/api/v1/trips/{trip_id}/go', ...options });
+
+/**
+ * Assign Trip
+ *
+ * Sends someone on a trip (the admin pages), whoever went before; they're told.
+ */
+export const assignTrip = <ThrowOnError extends boolean = false>(options: Options<AssignTripData, ThrowOnError>): RequestResult<AssignTripResponses, AssignTripErrors, ThrowOnError> => (options.client ?? client).post<AssignTripResponses, AssignTripErrors, ThrowOnError>({
+    url: '/api/v1/trips/{trip_id}/assign',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Leave Trip
+ *
+ * Takes back one's own "I'm going" (on the admin pages, anyone's): the lines it gave
+ * them that aren't in their basket are open again.
+ */
+export const leaveTrip = <ThrowOnError extends boolean = false>(options: Options<LeaveTripData, ThrowOnError>): RequestResult<LeaveTripResponses, LeaveTripErrors, ThrowOnError> => (options.client ?? client).post<LeaveTripResponses, LeaveTripErrors, ThrowOnError>({ url: '/api/v1/trips/{trip_id}/ungo', ...options });
+
+/**
+ * Take From Basket
+ *
+ * Unticks a line: out of their basket again (still theirs).
+ */
+export const takeFromBasket = <ThrowOnError extends boolean = false>(options: Options<TakeFromBasketData, ThrowOnError>): RequestResult<TakeFromBasketResponses, TakeFromBasketErrors, ThrowOnError> => (options.client ?? client).delete<TakeFromBasketResponses, TakeFromBasketErrors, ThrowOnError>({ url: '/api/v1/requests/{request_id}/basket', ...options });
+
+/**
+ * Put In Basket
+ *
+ * Ticks a line in the shop: it's in their basket (and theirs, if anyone else had
+ * claimed it), bought once they're done. Where any variant will do, `item_ids` are the
+ * ones picked; sent again, they replace those. Not a line in someone else's basket.
+ */
+export const putInBasket = <ThrowOnError extends boolean = false>(options: Options<PutInBasketData, ThrowOnError>): RequestResult<PutInBasketResponses, PutInBasketErrors, ThrowOnError> => (options.client ?? client).put<PutInBasketResponses, PutInBasketErrors, ThrowOnError>({
+    url: '/api/v1/requests/{request_id}/basket',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Finish Shopping
+ *
+ * Home, things put away: the lines in their basket are bought (as one bought at a
+ * time), an item with no place put where `places` says. `trip_id` ends that trip; what's
+ * left of it moves on to the next that fits. The other is told once.
+ */
+export const finishShopping = <ThrowOnError extends boolean = false>(options: Options<FinishShoppingData, ThrowOnError>): RequestResult<FinishShoppingResponses, FinishShoppingErrors, ThrowOnError> => (options.client ?? client).post<FinishShoppingResponses, FinishShoppingErrors, ThrowOnError>({
+    url: '/api/v1/shopping/done',
     ...options,
     headers: {
         'Content-Type': 'application/json',

@@ -1878,6 +1878,431 @@
         }
       }
     },
+    "/api/v1/trips": {
+      "get": {
+        "summary": "List Trips",
+        "description": "The trips not ended, earliest first.",
+        "operationId": "list_trips",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TripOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Trips"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Create Trip",
+        "description": "Plans a trip for a day: the lines whose window holds it go on it.",
+        "operationId": "create_trip",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TripCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TripOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/trips/suggestions": {
+      "get": {
+        "summary": "List Trip Suggestions",
+        "description": "The fewest days that would cover the lines a cooking waits for and no trip does.",
+        "operationId": "list_trip_suggestions",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TripSuggestion"
+                  },
+                  "type": "array",
+                  "title": "Response List Trip Suggestions"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/trips/{trip_id}": {
+      "patch": {
+        "summary": "Update Trip",
+        "description": "Moves a trip to another day; its lines follow the windows.",
+        "operationId": "update_trip",
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Trip Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TripUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TripOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete Trip",
+        "description": "Drops a planned trip: its lines move to another that fits, if any. Claims stay.",
+        "operationId": "delete_trip",
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Trip Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/trips/{trip_id}/go": {
+      "post": {
+        "summary": "Go On Trip",
+        "description": "Says \"I'm going\": the trip's open lines are theirs, and those joining it later. Only\na trip nobody goes on yet; the other is told.",
+        "operationId": "go_on_trip",
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Trip Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TripOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/trips/{trip_id}/assign": {
+      "post": {
+        "summary": "Assign Trip",
+        "description": "Sends someone on a trip (the admin pages), whoever went before; they're told.",
+        "operationId": "assign_trip",
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Trip Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestAssign"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TripOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/trips/{trip_id}/ungo": {
+      "post": {
+        "summary": "Leave Trip",
+        "description": "Takes back one's own \"I'm going\" (on the admin pages, anyone's): the lines it gave\nthem that aren't in their basket are open again.",
+        "operationId": "leave_trip",
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Trip Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TripOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/requests/{request_id}/basket": {
+      "put": {
+        "summary": "Put In Basket",
+        "description": "Ticks a line in the shop: it's in their basket (and theirs, if anyone else had\nclaimed it), bought once they're done. Where any variant will do, `item_ids` are the\nones picked; sent again, they replace those. Not a line in someone else's basket.",
+        "operationId": "put_in_basket",
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Request Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BasketPut"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Take From Basket",
+        "description": "Unticks a line: out of their basket again (still theirs).",
+        "operationId": "take_from_basket",
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Request Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/shopping/done": {
+      "post": {
+        "summary": "Finish Shopping",
+        "description": "Home, things put away: the lines in their basket are bought (as one bought at a\ntime), an item with no place put where `places` says. `trip_id` ends that trip; what's\nleft of it moves on to the next that fits. The other is told once.",
+        "operationId": "finish_shopping",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShoppingDone"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RequestOut"
+                  },
+                  "type": "array",
+                  "title": "Response Finish Shopping"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/activity": {
       "get": {
         "summary": "List Activity",
@@ -2154,6 +2579,20 @@
           "password"
         ],
         "title": "AdminLogin"
+      },
+      "BasketPut": {
+        "properties": {
+          "item_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Item Ids",
+            "default": []
+          }
+        },
+        "type": "object",
+        "title": "BasketPut"
       },
       "ChoreCreate": {
         "properties": {
@@ -3411,6 +3850,25 @@
         "type": "object",
         "title": "LocationUpdate"
       },
+      "PlacePut": {
+        "properties": {
+          "request_id": {
+            "type": "integer",
+            "title": "Request Id"
+          },
+          "location_id": {
+            "type": "integer",
+            "title": "Location Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "request_id",
+          "location_id"
+        ],
+        "title": "PlacePut",
+        "description": "Where an item with no place bought now goes (a written line taken into the\ninventory)."
+      },
       "PushKey": {
         "properties": {
           "public_key": {
@@ -4021,6 +4479,58 @@
               }
             ],
             "title": "Buy From"
+          },
+          "trip_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trip Id"
+          },
+          "basket_by_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Basket By Id"
+          },
+          "basket_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Basket By Name"
+          },
+          "basket_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Basket At"
+          },
+          "basket_items": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Basket Items"
           }
         },
         "type": "object",
@@ -4042,7 +4552,12 @@
           "reminded_at",
           "cooking_id",
           "for_cooking",
-          "buy_from"
+          "buy_from",
+          "trip_id",
+          "basket_by_id",
+          "basket_by_name",
+          "basket_at",
+          "basket_items"
         ],
         "title": "RequestOut"
       },
@@ -4055,6 +4570,43 @@
           "cancelled"
         ],
         "title": "RequestStatus"
+      },
+      "ShoppingDone": {
+        "properties": {
+          "trip_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trip Id"
+          },
+          "places": {
+            "items": {
+              "$ref": "#/components/schemas/PlacePut"
+            },
+            "type": "array",
+            "title": "Places",
+            "default": []
+          },
+          "by": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "By"
+          }
+        },
+        "type": "object",
+        "title": "ShoppingDone",
+        "description": "Back from the shop, things put away: what's in the basket is bought."
       },
       "StockMove": {
         "properties": {
@@ -4129,6 +4681,112 @@
           "level"
         ],
         "title": "StockSet"
+      },
+      "TripCreate": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day"
+        ],
+        "title": "TripCreate"
+      },
+      "TripOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "goer_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Goer Id"
+          },
+          "goer_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Goer Name"
+          },
+          "created_by_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "day",
+          "goer_id",
+          "goer_name",
+          "created_by_id"
+        ],
+        "title": "TripOut"
+      },
+      "TripSuggestion": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "request_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Request Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "request_ids"
+        ],
+        "title": "TripSuggestion",
+        "description": "A day a trip would cover lines no trip does that a cooking waits for."
+      },
+      "TripUpdate": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day"
+        ],
+        "title": "TripUpdate"
       },
       "UserOut": {
         "properties": {

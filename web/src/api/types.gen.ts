@@ -71,6 +71,16 @@ export type AdminLogin = {
 };
 
 /**
+ * BasketPut
+ */
+export type BasketPut = {
+    /**
+     * Item Ids
+     */
+    item_ids?: Array<number>;
+};
+
+/**
  * ChoreCreate
  */
 export type ChoreCreate = {
@@ -660,6 +670,23 @@ export type LocationUpdate = {
 };
 
 /**
+ * PlacePut
+ *
+ * Where an item with no place bought now goes (a written line taken into the
+ * inventory).
+ */
+export type PlacePut = {
+    /**
+     * Request Id
+     */
+    request_id: number;
+    /**
+     * Location Id
+     */
+    location_id: number;
+};
+
+/**
  * PushKey
  */
 export type PushKey = {
@@ -958,12 +985,52 @@ export type RequestOut = {
      * Buy From
      */
     buy_from: string | null;
+    /**
+     * Trip Id
+     */
+    trip_id: number | null;
+    /**
+     * Basket By Id
+     */
+    basket_by_id: number | null;
+    /**
+     * Basket By Name
+     */
+    basket_by_name: string | null;
+    /**
+     * Basket At
+     */
+    basket_at: string | null;
+    /**
+     * Basket Items
+     */
+    basket_items: Array<number>;
 };
 
 /**
  * RequestStatus
  */
 export type RequestStatus = 'open' | 'claimed' | 'done' | 'cancelled';
+
+/**
+ * ShoppingDone
+ *
+ * Back from the shop, things put away: what's in the basket is bought.
+ */
+export type ShoppingDone = {
+    /**
+     * Trip Id
+     */
+    trip_id?: number | null;
+    /**
+     * Places
+     */
+    places?: Array<PlacePut>;
+    /**
+     * By
+     */
+    by?: number | null;
+};
 
 /**
  * StockMove
@@ -1013,6 +1080,68 @@ export type StockOut = {
  */
 export type StockSet = {
     level: Level;
+};
+
+/**
+ * TripCreate
+ */
+export type TripCreate = {
+    /**
+     * Day
+     */
+    day: string;
+};
+
+/**
+ * TripOut
+ */
+export type TripOut = {
+    /**
+     * Id
+     */
+    id: number;
+    /**
+     * Day
+     */
+    day: string;
+    /**
+     * Goer Id
+     */
+    goer_id: number | null;
+    /**
+     * Goer Name
+     */
+    goer_name: string | null;
+    /**
+     * Created By Id
+     */
+    created_by_id: number | null;
+};
+
+/**
+ * TripSuggestion
+ *
+ * A day a trip would cover lines no trip does that a cooking waits for.
+ */
+export type TripSuggestion = {
+    /**
+     * Day
+     */
+    day: string;
+    /**
+     * Request Ids
+     */
+    request_ids: Array<number>;
+};
+
+/**
+ * TripUpdate
+ */
+export type TripUpdate = {
+    /**
+     * Day
+     */
+    day: string;
 };
 
 /**
@@ -2434,6 +2563,304 @@ export type CompleteCookingResponses = {
 };
 
 export type CompleteCookingResponse = CompleteCookingResponses[keyof CompleteCookingResponses];
+
+export type ListTripsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/trips';
+};
+
+export type ListTripsResponses = {
+    /**
+     * Response List Trips
+     *
+     * Successful Response
+     */
+    200: Array<TripOut>;
+};
+
+export type ListTripsResponse = ListTripsResponses[keyof ListTripsResponses];
+
+export type CreateTripData = {
+    body: TripCreate;
+    path?: never;
+    query?: never;
+    url: '/api/v1/trips';
+};
+
+export type CreateTripErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CreateTripError = CreateTripErrors[keyof CreateTripErrors];
+
+export type CreateTripResponses = {
+    /**
+     * Successful Response
+     */
+    201: TripOut;
+};
+
+export type CreateTripResponse = CreateTripResponses[keyof CreateTripResponses];
+
+export type ListTripSuggestionsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/trips/suggestions';
+};
+
+export type ListTripSuggestionsResponses = {
+    /**
+     * Response List Trip Suggestions
+     *
+     * Successful Response
+     */
+    200: Array<TripSuggestion>;
+};
+
+export type ListTripSuggestionsResponse = ListTripSuggestionsResponses[keyof ListTripSuggestionsResponses];
+
+export type DeleteTripData = {
+    body?: never;
+    path: {
+        /**
+         * Trip Id
+         */
+        trip_id: number;
+    };
+    query?: never;
+    url: '/api/v1/trips/{trip_id}';
+};
+
+export type DeleteTripErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DeleteTripError = DeleteTripErrors[keyof DeleteTripErrors];
+
+export type DeleteTripResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteTripResponse = DeleteTripResponses[keyof DeleteTripResponses];
+
+export type UpdateTripData = {
+    body: TripUpdate;
+    path: {
+        /**
+         * Trip Id
+         */
+        trip_id: number;
+    };
+    query?: never;
+    url: '/api/v1/trips/{trip_id}';
+};
+
+export type UpdateTripErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type UpdateTripError = UpdateTripErrors[keyof UpdateTripErrors];
+
+export type UpdateTripResponses = {
+    /**
+     * Successful Response
+     */
+    200: TripOut;
+};
+
+export type UpdateTripResponse = UpdateTripResponses[keyof UpdateTripResponses];
+
+export type GoOnTripData = {
+    body?: never;
+    path: {
+        /**
+         * Trip Id
+         */
+        trip_id: number;
+    };
+    query?: never;
+    url: '/api/v1/trips/{trip_id}/go';
+};
+
+export type GoOnTripErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GoOnTripError = GoOnTripErrors[keyof GoOnTripErrors];
+
+export type GoOnTripResponses = {
+    /**
+     * Successful Response
+     */
+    200: TripOut;
+};
+
+export type GoOnTripResponse = GoOnTripResponses[keyof GoOnTripResponses];
+
+export type AssignTripData = {
+    body: RequestAssign;
+    path: {
+        /**
+         * Trip Id
+         */
+        trip_id: number;
+    };
+    query?: never;
+    url: '/api/v1/trips/{trip_id}/assign';
+};
+
+export type AssignTripErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type AssignTripError = AssignTripErrors[keyof AssignTripErrors];
+
+export type AssignTripResponses = {
+    /**
+     * Successful Response
+     */
+    200: TripOut;
+};
+
+export type AssignTripResponse = AssignTripResponses[keyof AssignTripResponses];
+
+export type LeaveTripData = {
+    body?: never;
+    path: {
+        /**
+         * Trip Id
+         */
+        trip_id: number;
+    };
+    query?: never;
+    url: '/api/v1/trips/{trip_id}/ungo';
+};
+
+export type LeaveTripErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type LeaveTripError = LeaveTripErrors[keyof LeaveTripErrors];
+
+export type LeaveTripResponses = {
+    /**
+     * Successful Response
+     */
+    200: TripOut;
+};
+
+export type LeaveTripResponse = LeaveTripResponses[keyof LeaveTripResponses];
+
+export type TakeFromBasketData = {
+    body?: never;
+    path: {
+        /**
+         * Request Id
+         */
+        request_id: number;
+    };
+    query?: never;
+    url: '/api/v1/requests/{request_id}/basket';
+};
+
+export type TakeFromBasketErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type TakeFromBasketError = TakeFromBasketErrors[keyof TakeFromBasketErrors];
+
+export type TakeFromBasketResponses = {
+    /**
+     * Successful Response
+     */
+    200: RequestOut;
+};
+
+export type TakeFromBasketResponse = TakeFromBasketResponses[keyof TakeFromBasketResponses];
+
+export type PutInBasketData = {
+    body: BasketPut;
+    path: {
+        /**
+         * Request Id
+         */
+        request_id: number;
+    };
+    query?: never;
+    url: '/api/v1/requests/{request_id}/basket';
+};
+
+export type PutInBasketErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type PutInBasketError = PutInBasketErrors[keyof PutInBasketErrors];
+
+export type PutInBasketResponses = {
+    /**
+     * Successful Response
+     */
+    200: RequestOut;
+};
+
+export type PutInBasketResponse = PutInBasketResponses[keyof PutInBasketResponses];
+
+export type FinishShoppingData = {
+    body: ShoppingDone;
+    path?: never;
+    query?: never;
+    url: '/api/v1/shopping/done';
+};
+
+export type FinishShoppingErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type FinishShoppingError = FinishShoppingErrors[keyof FinishShoppingErrors];
+
+export type FinishShoppingResponses = {
+    /**
+     * Response Finish Shopping
+     *
+     * Successful Response
+     */
+    200: Array<RequestOut>;
+};
+
+export type FinishShoppingResponse = FinishShoppingResponses[keyof FinishShoppingResponses];
 
 export type ListActivityData = {
     body?: never;

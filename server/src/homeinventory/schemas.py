@@ -325,6 +325,14 @@ class RequestOut(BaseModel):
     # Fresh food put on for a cooking: worth buying from this day (the household's local
     # date); unset: any time.
     buy_from: date | None
+    # The shopping trip it's bought on; unset: no trip fits its window.
+    trip_id: int | None
+    # Ticked in the shop: whose basket it's in, since when, and where any variant will do,
+    # the ones picked (empty: the item asked for).
+    basket_by_id: int | None
+    basket_by_name: str | None
+    basket_at: datetime | None
+    basket_items: list[int]
 
 
 class ActivityOut(BaseModel):
@@ -550,3 +558,55 @@ class LevelLeft(BaseModel):
 class CookingDone(BaseModel):
     # Only the levels that changed need sending.
     levels: list[LevelLeft] = Field(default=[], max_length=200)
+
+
+class TripOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    # The household's local day.
+    day: date
+    # Who goes, once someone says so.
+    goer_id: int | None
+    goer_name: str | None
+    created_by_id: int | None
+
+
+class TripCreate(BaseModel):
+    day: date
+
+
+class TripUpdate(BaseModel):
+    day: date
+
+
+class TripSuggestion(BaseModel):
+    """A day a trip would cover lines no trip does that a cooking waits for."""
+
+    day: date
+    request_ids: list[int]
+
+
+class BasketPut(BaseModel):
+    # Where any variant (or family member) will do: the ones picked; empty: the item asked
+    # for.
+    item_ids: list[int] = []
+
+
+class PlacePut(BaseModel):
+    """Where an item with no place bought now goes (a written line taken into the
+    inventory)."""
+
+    request_id: int
+    location_id: int
+
+
+class ShoppingDone(BaseModel):
+    """Back from the shop, things put away: what's in the basket is bought."""
+
+    # The trip it ends, if any: what's left of it moves on to the next that fits.
+    trip_id: int | None = None
+    # A place for each line in the basket with an item that has none.
+    places: list[PlacePut] = []
+    # Whose basket, when marked for them (the admin pages); unset: whoever marks it.
+    by: int | None = None

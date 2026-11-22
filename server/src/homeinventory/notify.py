@@ -39,6 +39,8 @@ TTL_SECONDS = 24 * 60 * 60
 # "reminder": the other asks when a claimed request will be done.
 # "planned", "moved", "dropped": a cooking was planned, moved to another day, cancelled.
 # "window": a line for a cooking is worth buying from today (fresh food).
+# "trip": a shopping trip is today; "going": someone goes on one; "shopped": someone's
+# back from the shop with what was in their basket.
 Event = Literal[
     "reported",
     "claimed",
@@ -52,13 +54,16 @@ Event = Literal[
     "moved",
     "dropped",
     "window",
+    "trip",
+    "going",
+    "shopped",
 ]
 
 
 @dataclass(frozen=True)
 class Message:
     event: Event
-    kind: Literal["buy", "chore", "cooking"]
+    kind: Literal["buy", "chore", "cooking", "trip"]
     name: str
     variant: str | None
     # The place's own name; unset for a chore of the whole house.
@@ -71,8 +76,10 @@ class Message:
     tag: str
     # The page a tap opens.
     url: str = "/#/todo"
-    # A cooking's day (ISO date).
+    # A cooking's or a trip's day (ISO date).
     day: str | None = None
+    # A trip's lines: how many.
+    count: int | None = None
 
 
 def message_for(
@@ -146,6 +153,23 @@ def cooking_message(cooking: Cooking, event: Event, actor: str) -> Message:
         # A cancelled one has no page left.
         url="/#/menu" if event == "dropped" else f"/#/cookings/{cooking.id}",
         day=cooking.day.isoformat(),
+    )
+
+
+def trip_message(event: Event, actor: str | None, day: str, count: int, tag: str) -> Message:
+    """What to tell about a shopping trip: its day and how many lines it has."""
+    return Message(
+        event=event,
+        kind="trip",
+        name="",
+        variant=None,
+        place=None,
+        level=None,
+        actor=actor,
+        tag=tag,
+        url="/#/shop",
+        day=day,
+        count=count,
     )
 
 
