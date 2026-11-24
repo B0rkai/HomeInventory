@@ -97,8 +97,9 @@ setup, not code that exists yet.
 - A request with no identity header gets `401`, unless a `DEV_USER` setting
   stands in for the header (tests, or running without `tailscale serve` in
   front). `DEV_USER` is never set in the live deployment.
-- The one exception: the admin pages' second port (`ADMIN_PORT`, published
-  only on the server's LAN address, plain HTTP). There the identity headers
+- The one exception: the admin pages' second port (`ADMIN_PORT`, reached only
+  through a Caddy container serving it over HTTPS on the server's LAN address,
+  `deploy/Caddyfile`). There the identity headers
   are **ignored** (any LAN device could forge them) and only the Admin user
   acts, logged in by password (`admin.py`). The app tells the ports apart by
   the socket a request arrived on (`identity.on_admin_port`), never by a
@@ -126,7 +127,7 @@ development and the live app apart:
   `deploy/dev/README.md`) and reload on code changes: check or restart them,
   don't start a second copy.
 - **Ports** (checked against the torrent box's ports and `tailscale serve
-  status`): dev API `127.0.0.1:8000`, dev Vite `127.0.0.1:5173`, live app `127.0.0.1:8100`, live admin pages `192.168.1.100:8200`
+  status`): dev API `127.0.0.1:8000`, dev Vite `127.0.0.1:5173`, live app `127.0.0.1:8100`, live admin pages `https://192.168.1.100:8243` (`:8200` redirects)
   (LAN). The server's tailnet name is
   `borkai-server.tail61796b.ts.net`; its `:443` is the torrent box's start
   page. The live app's own name is the Tailscale Service `svc:spajz`

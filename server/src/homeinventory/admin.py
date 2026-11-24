@@ -91,12 +91,14 @@ def log_in(
         delete(AdminSession).where(AdminSession.used_at < utcnow() - timedelta(days=SESSION_DAYS))
     )
     session.commit()
-    # Plain HTTP on the LAN, so not Secure; Strict keeps other sites from using it.
+    # Secure behind the LAN's HTTPS front (deploy/Caddyfile); plain HTTP elsewhere (dev,
+    # tests) couldn't send it back. Strict keeps other sites from using it.
     response.set_cookie(
         SESSION_COOKIE,
         token,
         max_age=int(timedelta(days=SESSION_DAYS).total_seconds()),
         httponly=True,
+        secure=request.url.scheme == "https",
         samesite="strict",
     )
     return UserOut.model_validate(admin)

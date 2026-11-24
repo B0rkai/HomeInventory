@@ -7,11 +7,30 @@ services:
     # Runs as the server's user, so the data and backups stay owned by them.
     user: "${HOMEINVENTORY_UID:?}:${HOMEINVENTORY_GID:?}"
     # 8100: only `tailscale serve` (svc:spajz) may reach it, as its identity headers are
-    # trusted there. 8200: the admin pages on the home LAN (the server's LAN address only,
-    # never 0.0.0.0), where those headers are ignored and Admin logs in with a password.
+    # trusted there. 8200, the admin pages (those headers ignored, Admin logs in with a
+    # password), only `lan` reaches, inside this project's network.
     ports:
       - "127.0.0.1:8100:8100"
-      - "${HOMEINVENTORY_LAN_ADDRESS:?}:8200:8200"
     volumes:
       - "${HOMEINVENTORY_DATA:?}:/data"
+    restart: unless-stopped
+
+  # The admin pages on the home LAN over HTTPS (Caddyfile), on the server's LAN address
+  # only, never 0.0.0.0: 8243, and 8200 redirecting there.
+  lan:
+    image: caddy:2.10.2
+    user: "${HOMEINVENTORY_UID:?}:${HOMEINVENTORY_GID:?}"
+    # Caddy keeps nothing worth keeping; the image's own directories belong to root.
+    environment:
+      XDG_CONFIG_HOME: /tmp
+      XDG_DATA_HOME: /tmp
+    ports:
+      - "${HOMEINVENTORY_LAN_ADDRESS:?}:8243:8243"
+      - "${HOMEINVENTORY_LAN_ADDRESS:?}:8200:8200"
+    volumes:
+      - "./Caddyfile:/etc/caddy/Caddyfile:ro"
+      - "${HOMEINVENTORY_LAN_TLS:?}/server.crt:/tls/server.crt:ro"
+      - "${HOMEINVENTORY_LAN_TLS:?}/server.key:/tls/server.key:ro"
+    depends_on:
+      - app
     restart: unless-stopped

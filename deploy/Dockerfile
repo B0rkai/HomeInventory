@@ -23,7 +23,8 @@ RUN uv sync --frozen --no-dev
 COPY --from=web /web/dist /app/web
 
 ENV DATA_DIR=/data WEB_DIR=/app/web ADMIN_PORT=8200
-# 8100: the tailnet port, behind `tailscale serve`; 8200: the admin pages, on the LAN.
+# 8100: the tailnet port, behind `tailscale serve`; 8200: the admin pages, behind the
+# LAN's HTTPS front (docker-compose.yml).
 EXPOSE 8100 8200
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s \
     CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8100/api/v1/health')"

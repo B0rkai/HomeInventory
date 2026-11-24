@@ -68,6 +68,19 @@ def test_log_in_as_admin(lan, password) -> None:
     assert me["admin"] is True
 
 
+def test_the_cookie_is_secure_over_https(app, client, password) -> None:
+    # Behind the LAN's HTTPS front, which tells the app so by X-Forwarded-Proto.
+    lan = TestClient(app, base_url=f"https://192.168.1.100:{ADMIN_PORT}")
+    response = lan.post("/api/v1/admin/login", json={"password": password})
+    assert "secure" in response.headers["set-cookie"].lower()
+    assert lan.get("/api/v1/users/me").json()["admin"] is True
+
+
+def test_the_cookie_is_not_secure_over_http(lan, password) -> None:
+    response = lan.post("/api/v1/admin/login", json={"password": password})
+    assert "secure" not in response.headers["set-cookie"].lower()
+
+
 def test_people_are_not_admin(api) -> None:
     assert api("GET", "/users/me").json()["admin"] is False
 

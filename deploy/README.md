@@ -11,7 +11,8 @@ serves the built web client. Phones reach it as the Tailscale Service `svc:spajz
 | Push key (VAPID, made on first use) | `~/.local/share/homeinventory/vapid-private.pem` |
 | Backups (other disk) | `/mnt/storage/backups/homeinventory/` |
 | Container port (tailnet, behind `tailscale serve`) | `127.0.0.1:8100` |
-| Admin pages on the home LAN (plain HTTP, Admin's password) | `http://192.168.1.100:8200` |
+| Admin pages on the home LAN (HTTPS, Admin's password) | `https://192.168.1.100:8243` |
+| The LAN's TLS certificate and home CA (shared with the server's other LAN apps) | `~/.config/lan-tls/` |
 
 ## Deploy
 
@@ -44,9 +45,15 @@ The container restarts on its own after a reboot (`restart: unless-stopped`).
 
 ## Admin pages
 
-The desktop admin pages are on the LAN at `http://192.168.1.100:8200` (set by
+The desktop admin pages are on the LAN at `https://192.168.1.100:8243` (set by
 `HOMEINVENTORY_LAN_ADDRESS` in `deploy.sh`; the address needs a DHCP reservation, or
-the container can't start). Requests there act only as the Admin user, who logs in
+the containers can't start). The old `http://192.168.1.100:8200` redirects there.
+A second container, `lan` (Caddy, `Caddyfile`), serves them over HTTPS with the LAN's
+own certificate from `~/.config/lan-tls/` (`HOMEINVENTORY_LAN_TLS`), which names the
+address and `borkai-server`; the app's admin port itself is reachable only from it.
+A browser trusts the certificate once the home CA there, `ca.crt`, is installed on
+its machine (the one Persely uses, so a desktop that opens Persely without a warning
+already has it). A new certificate takes effect after `docker restart homeinventory-lan-1`. Requests there act only as the Admin user, who logs in
 with a password. Set or change it (this logs every browser out):
 
 ```bash

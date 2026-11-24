@@ -292,16 +292,18 @@ only way in from the desktop, so a gap there is a thing that can't be done
 at all from it. A new phone feature gets its admin side in the same change.
 
 **Access.** The desktop that uses it isn't on the tailnet, so the admin
-pages are also served on the home LAN, over plain HTTP (the LAN is trusted,
-like the torrent box's apps):
+pages are also served on the home LAN, over HTTPS with the LAN's own
+certificate (a home CA the desktops trust), so the password and the session
+don't cross the wifi in the clear:
 
 - A **second port** of the same server (same process, database and live
-  updates), bound to the server's LAN address only, never `0.0.0.0`. On
-  that port the Tailscale identity headers are **ignored**: every device on
-  the LAN (phones on the wifi included) can reach it and could forge them.
+  updates), reached through an HTTPS front (Caddy) on the server's LAN
+  address only, never `0.0.0.0`. On that port the Tailscale identity
+  headers are **ignored**: every device on the LAN (phones on the wifi
+  included) can reach it and could forge them.
 - There, one can only act as the **Admin** user, after a password login
   (set with a command on the server, stored hashed; tries rate-limited). The
-  session is an `HttpOnly`, `SameSite=Strict` cookie that lasts months, with
+  session is an `HttpOnly`, `Secure`, `SameSite=Strict` cookie that lasts months, with
   a log-out button. The Tailscale port never accepts it.
 - Admin is a third user: what is done there shows as "Admin" in the log and
   in notifications, which then go to both users. Admin gets no

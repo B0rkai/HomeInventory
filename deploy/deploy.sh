@@ -13,6 +13,12 @@ export HOMEINVENTORY_DATA=${HOMEINVENTORY_DATA:-$HOME/.local/share/homeinventory
 # The server's address on the home LAN, for the admin pages (it must stay put: a DHCP
 # reservation in the router). Docker can't start the container without it.
 export HOMEINVENTORY_LAN_ADDRESS=${HOMEINVENTORY_LAN_ADDRESS:-192.168.1.100}
+# The LAN's TLS certificate for that address (server.crt, server.key), signed by the home
+# CA there (ca.crt) that the desktops trust; shared with the server's other LAN apps.
+export HOMEINVENTORY_LAN_TLS=${HOMEINVENTORY_LAN_TLS:-$HOME/.config/lan-tls}
+for f in server.crt server.key; do
+    [ -r "$HOMEINVENTORY_LAN_TLS/$f" ] || { echo "missing $HOMEINVENTORY_LAN_TLS/$f" >&2; exit 1; }
+done
 HOMEINVENTORY_UID=$(id -u)
 HOMEINVENTORY_GID=$(id -g)
 export HOMEINVENTORY_UID HOMEINVENTORY_GID

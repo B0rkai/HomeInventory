@@ -1,0 +1,21 @@
+# The admin pages' HTTPS front on the home LAN (docker-compose.yml). The certificate is
+# the LAN's own, signed by a home CA the desktops trust (deploy/README.md); Caddy only
+# terminates TLS and asks for no certificates itself.
+{
+	admin off
+	auto_https off
+	persist_config off
+	servers {
+		protocols h1 h2
+	}
+}
+
+https://:8243 {
+	tls /tls/server.crt /tls/server.key
+	reverse_proxy app:8200
+}
+
+# The old plain HTTP address, kept for bookmarks.
+http://:8200 {
+	redir https://{host}:8243{uri}
+}
