@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { CookingOut, Level, RecipeOut } from './api'
 import {
   cookingName,
+  sidesOf,
   cookingNeeds,
   cookingStatus,
   type Need,
@@ -48,16 +49,18 @@ function Crumbs({ to, label }: { to: string; label: string }) {
   )
 }
 
-/** The recipe with its side dish, if it has one. */
-function CookingTitle({ cooking }: { cooking: Pick<Plan, 'recipe_id' | 'side_id'> }) {
+/** The recipe with its side dishes, if it has any. */
+export function CookingTitle({ cooking }: { cooking: Pick<Plan, 'recipe_id' | 'side_ids'> }) {
   const { house } = useHouse()
   const recipe = house && recipeOf(house, cooking.recipe_id)
-  const side = house && recipeOf(house, cooking.side_id)
-  if (!recipe) return null
+  if (!house || !recipe) return null
+  const sides = sidesOf(house, cooking)
   return (
     <span className="recipe-line">
       <RecipeName recipe={recipe} />
-      {side && <span className="small muted">{t.menu.withSide(side.name)}</span>}
+      {sides.length > 0 && (
+        <span className="small muted">{t.menu.withSides(sides.map((side) => side.name))}</span>
+      )}
     </span>
   )
 }
@@ -207,32 +210,41 @@ export function DayChips({ value, onPick }: { value?: string; onPick: (day: stri
   )
 }
 
-/** The side dishes, and none. */
-export function SideChips({
-  value,
-  onPick,
-}: {
-  value: number | null
-  onPick: (id: number | null) => void
-}) {
+/** The side dishes, any number of them (each tap adds or takes one off, in the order
+ * picked), and none. */
+export function SideChips({ value, onPick }: { value: number[]; onPick: (ids: number[]) => void }) {
   const { house } = useHouse()
   const sides = (house?.recipes ?? [])
     .filter((recipe) => recipe.kind === 'side')
     .sort((a, b) => a.name.localeCompare(b.name, 'hu'))
   return (
-    <div className="chips side-chips" role="radiogroup" aria-label={t.menu.side}>
-      {[null, ...sides].map((side) => (
-        <button
-          key={side?.id ?? 'none'}
-          type="button"
-          role="radio"
-          className="chip"
-          aria-checked={(side?.id ?? null) === value}
-          onClick={() => onPick(side?.id ?? null)}
-        >
-          {side ? side.name : t.menu.noSide}
-        </button>
-      ))}
+    <div className="chips side-chips" role="group" aria-label={t.menu.side}>
+      <button
+        type="button"
+        role="checkbox"
+        className="chip"
+        aria-checked={value.length === 0}
+        onClick={() => onPick([])}
+      >
+        {t.menu.noSide}
+      </button>
+      {sides.map((side) => {
+        const picked = value.includes(side.id)
+        return (
+          <button
+            key={side.id}
+            type="button"
+            role="checkbox"
+            className="chip"
+            aria-checked={picked}
+            onClick={() =>
+              onPick(picked ? value.filter((id) => id !== side.id) : [...value, side.id])
+            }
+          >
+            {side.name}
+          </button>
+        )
+      })}
     </div>
   )
 }
@@ -364,7 +376,7 @@ function PickRecipe() {
 function PlanRecipe({ recipe }: { recipe: RecipeOut }) {
   const { me, house, actions } = useHouse()
   const [day, setDay] = useState<string>()
-  const [sideId, setSideId] = useState<number | null>(null)
+  const [sideIds, setSideIds] = useState<number[]>([])
   const [iCook, setICook] = useState(false)
   const [saving, setSaving] = useState(false)
   if (!house) return null
@@ -375,7 +387,7 @@ function PlanRecipe({ recipe }: { recipe: RecipeOut }) {
     setSaving(true)
     const cooking = await actions.planCooking({
       recipe_id: recipe.id,
-      side_id: side ? sideId : null,
+      side_ids: side ? sideIds : [],
       day,
       cook_id: iCook ? me.id : null,
     })
@@ -397,13 +409,18 @@ function PlanRecipe({ recipe }: { recipe: RecipeOut }) {
       {side && (
         <div className="card">
           <h3>{t.menu.side}</h3>
-          <SideChips value={sideId} onPick={setSideId} />
+          <p className="small muted">{t.menu.sideHint}</p>
+          <SideChips value={sideIds} onPick={setSideIds} />
         </div>
       )}
       {day && (
         <div className="card">
           <PlanPreview
-            plan={{ recipe_id: recipe.id, side_id: side ? sideId : null, bought_item_ids: [] }}
+            plan={{
+              recipe_id: recipe.id,
+              side_ids: side ? sideIds : [],
+              bought_item_ids: [],
+            }}
             day={day}
           />
           <div className="actions spread">
@@ -554,8 +571,8 @@ export function CookingPage({ id, left }: { id: number; left: boolean }) {
     if (await actions.cancelCooking(id)) window.location.replace(href.menu)
   }
 
-  async function change(body: { day?: string; side_id?: number | null }) {
-    if (await actions.updateCooking(id, body)) setChanging(undefined)
+  async function move(day: string) {
+    if (await actions.updateCooking(id, { day })) setChanging(undefined)
   }
 
   return (
@@ -583,13 +600,18 @@ export function CookingPage({ id, left }: { id: number; left: boolean }) {
       {changing === 'day' && (
         <div className="card">
           <h3>{t.menu.whichDay}</h3>
-          <DayChips value={cooking.day} onPick={(day) => void change({ day })} />
+          <DayChips value={cooking.day} onPick={(day) => void move(day)} />
         </div>
       )}
       {changing === 'side' && (
         <div className="card">
           <h3>{t.menu.side}</h3>
-          <SideChips value={cooking.side_id} onPick={(side) => void change({ side_id: side })} />
+          <p className="small muted">{t.menu.sideHint}</p>
+          {/* Open while picking: one side dish may not be the last. */}
+          <SideChips
+            value={cooking.side_ids}
+            onPick={(ids) => void actions.updateCooking(id, { side_ids: ids })}
+          />
         </div>
       )}
       <div className="actions one-off-toggle">

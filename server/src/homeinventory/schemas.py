@@ -514,13 +514,16 @@ class RecipeUpdate(BaseModel):
 
 # Cookings: recipes planned for a day
 
+SIDES_MAX = 10
+
 
 class CookingOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
     recipe_id: int
-    side_id: int | None
+    # Its side dishes, in the order picked.
+    side_ids: list[int]
     day: date
     cook_id: int | None
     cook_name: str | None
@@ -532,18 +535,18 @@ class CookingOut(BaseModel):
 
 class CookingCreate(BaseModel):
     recipe_id: int
-    # A side dish, for a main course (or a menu naming none).
-    side_id: int | None = None
+    # Side dishes, for a main course (or a menu naming none), in the order picked.
+    side_ids: list[int] = Field(default=[], max_length=SIDES_MAX)
     # Today or later, the household's day.
     day: date
     cook_id: int | None = None
 
 
 class CookingUpdate(BaseModel):
-    # Only the fields sent change: a new day moves it; `side_id` or `cook_id` sent as null
-    # takes the side dish or the cook off.
+    # Only the fields sent change: a new day moves it; `side_ids` sent replaces the side
+    # dishes (empty: none); `cook_id` sent as null takes the cook off.
     day: date | None = None
-    side_id: int | None = None
+    side_ids: list[int] | None = Field(default=None, max_length=SIDES_MAX)
     cook_id: int | None = None
 
 

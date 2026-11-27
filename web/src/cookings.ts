@@ -14,7 +14,7 @@ import { tripDays } from './shopping'
 import { t } from './strings'
 
 /** What a cooking (or one being planned) is made of. */
-export type Plan = Pick<CookingOut, 'recipe_id' | 'side_id' | 'bought_item_ids'>
+export type Plan = Pick<CookingOut, 'recipe_id' | 'side_ids' | 'bought_item_ids'>
 
 /**
  * An ingredient of a cooking and how it stands: at home (or something to use instead),
@@ -34,14 +34,20 @@ export function recipeOf(house: House, id: number | null): RecipeOut | undefined
   return house.recipes.find((recipe) => recipe.id === id)
 }
 
-/** The recipe's name, with the side dish: "Rántott hús + Rizs". */
-export function cookingName(house: House, plan: Pick<Plan, 'recipe_id' | 'side_id'>): string {
-  const recipe = recipeOf(house, plan.recipe_id)
-  const side = recipeOf(house, plan.side_id)
-  return [recipe?.name ?? '', side?.name].filter(Boolean).join(' + ')
+/** The cooking's side dishes, in the order picked. */
+export function sidesOf(house: House, plan: Pick<Plan, 'side_ids'>): RecipeOut[] {
+  return plan.side_ids.map((id) => recipeOf(house, id)).filter((side) => side !== undefined)
 }
 
-/** Whether a side dish can go with the recipe: a main course, or a menu with a main course
+/** The recipe's name, with the side dishes: "Rántott hús + Rizs + Saláta". */
+export function cookingName(house: House, plan: Pick<Plan, 'recipe_id' | 'side_ids'>): string {
+  const recipe = recipeOf(house, plan.recipe_id)
+  return [recipe?.name ?? '', ...sidesOf(house, plan).map((side) => side.name)]
+    .filter(Boolean)
+    .join(' + ')
+}
+
+/** Whether side dishes can go with the recipe: a main course, or a menu with a main course
  * and no side dish of its own. */
 export function takesSide(recipe: RecipeOut, recipes: RecipeOut[]): boolean {
   if (recipe.kind === 'main') return true
@@ -52,11 +58,11 @@ export function takesSide(recipe: RecipeOut, recipes: RecipeOut[]): boolean {
   return parts.some((part) => part.kind === 'main') && !parts.some((part) => part.kind === 'side')
 }
 
-/** Everything the cooking takes, its side dish's too, each once (as the server counts). */
+/** Everything the cooking takes, its side dishes' too, each once (as the server counts). */
 export function cookingNeeds(house: House, plan: Plan): Need[] {
   const { items, stock, recipes, requests } = house
   const all = new Map<string, IngredientOut>()
-  for (const id of [plan.recipe_id, plan.side_id]) {
+  for (const id of [plan.recipe_id, ...plan.side_ids]) {
     const recipe = recipeOf(house, id)
     if (!recipe) continue
     for (const ingredient of flatIngredients(recipe, recipes)) {
@@ -95,13 +101,20 @@ export function cookingStatus(
 ): { text: string; tone: 'ok' | 'low' | 'out' } {
   const unlisted = needs.filter((need) => need.state === 'missing')
   if (unlisted.length)
-    return { text: t.menu.notListed(unlisted.map(needName).join(', ')), tone: 'out' }
+    return {
+      text: t.menu.notListed(unlisted.map(needName).join(', ')),
+      tone: 'out',
+    }
   const lacking = needs.filter((need) => LACKING.includes(need.state))
   if (!lacking.length) return { text: t.menu.allThere, tone: 'ok' }
   if (!trips.length) return { text: t.menu.missingListed(lacking.length), tone: 'low' }
   const on = lacking.map((need) => trips.find((trip) => trip.id === need.line?.trip_id))
   const none = lacking.filter((_, index) => !on[index])
-  if (none.length) return { text: t.shop.cookingNoTrip(none.map(needName).join(', ')), tone: 'out' }
+  if (none.length)
+    return {
+      text: t.shop.cookingNoTrip(none.map(needName).join(', ')),
+      tone: 'out',
+    }
   return {
     text: t.shop.cookingOnTrips(lacking.length, tripDays(on.filter((trip) => trip !== undefined))),
     tone: 'low',

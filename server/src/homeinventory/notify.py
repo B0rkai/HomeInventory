@@ -137,10 +137,8 @@ def message_for(
 
 
 def cooking_message(cooking: Cooking, event: Event, actor: str) -> Message:
-    """What to tell about a cooking: its recipe (and side dish) and day."""
-    name = cooking.recipe.name
-    if cooking.side is not None:
-        name = f"{name}, {cooking.side.name}"
+    """What to tell about a cooking: its recipe (and side dishes) and day."""
+    name = ", ".join(recipe.name for recipe in (cooking.recipe, *cooking.sides))
     return Message(
         event=event,
         kind="cooking",

@@ -189,9 +189,9 @@ export type CookingCreate = {
      */
     recipe_id: number;
     /**
-     * Side Id
+     * Side Ids
      */
-    side_id?: number | null;
+    side_ids?: Array<number>;
     /**
      * Day
      */
@@ -225,9 +225,9 @@ export type CookingOut = {
      */
     recipe_id: number;
     /**
-     * Side Id
+     * Side Ids
      */
-    side_id: number | null;
+    side_ids: Array<number>;
     /**
      * Day
      */
@@ -263,9 +263,9 @@ export type CookingUpdate = {
      */
     day?: string | null;
     /**
-     * Side Id
+     * Side Ids
      */
-    side_id?: number | null;
+    side_ids?: Array<number> | null;
     /**
      * Cook Id
      */

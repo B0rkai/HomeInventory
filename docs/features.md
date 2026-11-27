@@ -385,16 +385,17 @@ Decisions:
   (`web/src/starterRecipes.ts`). Nothing is added until picked: one tap adds
   one (with the base recipes it takes), or all at once; from then on they are
   the household's own. A suggestion shows while no recipe has its name.
-- **A recipe's kind**: *főétel* (a main course: planning offers a side
-  dish with it), *egytál* (whole on its own: no side dish), *leves*,
+- **A recipe's kind**: *főétel* (a main course: planning offers side
+  dishes with it), *egytál* (whole on its own: no side dish), *leves*,
   *köret*, *desszert*, *alap* (only a part of others: Besamel, Panír), and
   *menü*: a favourite combination, whose ingredients are the recipes it
   serves (a soup, a main course and its side dish, a dessert), so a two or
   three course meal is planned at once. A menu is never an ingredient
-  itself; no menus are suggested. New recipes are main courses. A side
-  dish is picked when a main course is planned, not written into its
-  recipe, so it can change without changing the recipe; a menu with a
-  main course and no side dish asks for one the same way, and one that
+  itself; no menus are suggested. New recipes are main courses. Side
+  dishes are picked when a main course is planned, not written into its
+  recipe, so they can change without changing the recipe; any number of
+  them *(2026-11-27: Rizs and Saláta)*, in the order picked. A menu with a
+  main course and no side dish asks for them the same way, and one that
   names a side dish keeps it.
 - **Families** *(2026-11-19)*: an optional group of different items any of
   which will do ("Pékáru": Kenyér, Zsemle, Kifli), as "any variant will do"
@@ -518,7 +519,7 @@ admin editor's pasted list is split client-side (`parseIngredients` in
 `web/src/recipes.ts`): the amount ("50 dkg", "csipet", "ízlés szerint")
 off the front or end, the name matched to the longest catalogue name or
 variant found in the line, else taken as typed and marked "új termék".
-**Cooking** (recipe, side dish (a main course's, or a menu's naming none), day,
+**Cooking** (recipe, side dishes (`cooking_sides`: a main course's, or a menu's naming none, ordered), day,
 cook, created by, `done_at`; a cancelled one is deleted); **Request**
 `cooking_id` (the earliest planned cooking lacking it), `for_cooking`, and an
 item's line may have no place (kept nowhere, bought for a cooking);
@@ -552,13 +553,14 @@ UI (agreed 2026-11-19 on the prototype):
   its columns, by default the same way); "+ Új recept"; below, "Receptjavaslatok" (open while there
   are no recipes), each with "+ Felvesz", and "Mindet felveszem".
 - **Planning**: "+ Főzés" → pick a recipe (search) → day chips (Ma,
-  Holnap, weekdays, ten days) → for a main course, "+ Köret" (the side
-  dishes, optional; for a menu too, unless it names a side dish) → a preview (what's at home; each line to
+  Holnap, weekdays, ten days) → for a main course, "Köret" (the side
+  dishes, none or several, each tap adds or takes one; for a menu too,
+  unless it names a side dish) → a preview (what's at home; each line to
   buy, from when, on which trip or none) → "Betervez".
 - **A cooking's page**: day, who cooks, the ingredients with their level
   or "listán · pénteki bevásárlás" (optional ones "ha van"), a link to the
-  recipe, and "Lemond", "Áthelyez" (day chips), "Megfőztem" → "Mi maradt?"
-  (a level picker per ingredient kept somewhere, "Kész").
+  recipe, and "Lemond", "Áthelyez" (day chips), "Köret" (the side dish
+  chips, for a main course), "Megfőztem" → "Mi maradt?" (a level picker per ingredient kept somewhere, "Kész").
 - **A recipe's page**: ingredients with amounts and levels, the note,
   "Szerkesztés", "Betervez". The editor adds ingredients one at a time
   with the item suggestions; each row has an amount box, "ha van" and ×.

@@ -15,7 +15,16 @@ from homeinventory.common import NO_CONTENT, announce_changes, conflict, get_not
 from homeinventory.cooking_lines import bought_for, list_missing, planned, settle
 from homeinventory.db import get_session
 from homeinventory.identity import current_user
-from homeinventory.models import Cooking, Item, Location, Recipe, RecipeKind, User, utcnow
+from homeinventory.models import (
+    Cooking,
+    CookingSide,
+    Item,
+    Location,
+    Recipe,
+    RecipeKind,
+    User,
+    utcnow,
+)
 from homeinventory.notify import Notifier, cooking_message
 from homeinventory.places import apply_level, tell_level
 from homeinventory.requests import household_timezone
@@ -42,15 +51,19 @@ def _check_day(day: date, tz: ZoneInfo) -> None:
         raise _unprocessable("A cooking is planned for today or later")
 
 
-def _side(session: Session, recipe: Recipe, side_id: int | None) -> Recipe | None:
-    if side_id is None:
-        return None
-    side = session.get(Recipe, side_id)
-    if side is None or side.kind != RecipeKind.SIDE:
-        raise _unprocessable("No such side dish")
-    if recipe.kind not in TAKES_SIDE:
-        raise _unprocessable("Only a main course takes a side dish")
-    return side
+def _sides(session: Session, recipe: Recipe, side_ids: list[int]) -> list[CookingSide]:
+    """The side dishes picked, in order, each once."""
+    if len(set(side_ids)) != len(side_ids):
+        raise _unprocessable("A side dish is picked once")
+    links = []
+    for position, side_id in enumerate(side_ids):
+        side = session.get(Recipe, side_id)
+        if side is None or side.kind != RecipeKind.SIDE:
+            raise _unprocessable("No such side dish")
+        if recipe.kind not in TAKES_SIDE:
+            raise _unprocessable("Only a main course takes a side dish")
+        links.append(CookingSide(side=side, position=position))
+    return links
 
 
 def _cook(session: Session, cook_id: int | None) -> User | None:
@@ -91,7 +104,7 @@ def create_cooking(
     _check_day(new.day, tz)
     cooking = Cooking(
         recipe=recipe,
-        side=_side(session, recipe, new.side_id),
+        side_links=_sides(session, recipe, new.side_ids),
         day=new.day,
         cook=_cook(session, new.cook_id),
         created_by_id=user.id,
@@ -114,7 +127,7 @@ def update_cooking(
     tz: ZoneInfo = Depends(household_timezone),
     notifier: Notifier = Depends(get_notifier),
 ) -> CookingOut:
-    """Moves a cooking to another day, changes its side dish or who cooks it. Its lines
+    """Moves a cooking to another day, changes its side dishes or who cooks it. Its lines
     follow: the earliest cooking lacking an item is the one its line is due for."""
     cooking = _planned(session, cooking_id)
     sent = update.model_fields_set
@@ -122,12 +135,17 @@ def update_cooking(
     if moved:
         _check_day(update.day, tz)
         cooking.day = update.day
-    if "side_id" in sent:
-        cooking.side = _side(session, cooking.recipe, update.side_id)
+    sides = "side_ids" in sent and update.side_ids is not None
+    if sides:
+        links = _sides(session, cooking.recipe, update.side_ids)
+        # The old links go before the new ones are written (same keys).
+        cooking.side_links.clear()
+        session.flush()
+        cooking.side_links = links
     if "cook_id" in sent:
         cooking.cook = _cook(session, update.cook_id)
     session.flush()
-    if moved or "side_id" in sent:
+    if moved or sides:
         list_missing(session, cooking, user)
         settle(session, user)
     session.commit()

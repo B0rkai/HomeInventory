@@ -241,6 +241,7 @@ export const t = {
     whatToCook: 'Mit főzünk?',
     whichDay: 'Melyik napra?',
     side: 'Köret',
+    sideHint: 'Többet is választhatsz.',
     noSide: 'Nincs',
     iCook: 'Én főzöm',
     atHome: 'Otthon van',
@@ -272,7 +273,7 @@ export const t = {
     forCooking: (name: string, day: string) => `${name}, ${day}`,
     reserved: (list: string) => `Betervezve: ${list}`,
     planned: 'Betervezve',
-    withSide: (name: string) => `+ ${name}`,
+    withSides: (names: string[]) => `+ ${names.join(', ')}`,
   },
   time: {
     now: 'most',

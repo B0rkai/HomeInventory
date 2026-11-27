@@ -1029,6 +1029,17 @@ h2 .tile .icon-art {
   font-size: 1rem;
   color: var(--muted);
 }
+/* The side dishes on the admin pages: chips under a label's caption */
+.item-form .side-select {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.item-form .side-select > span {
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
 .item-form label.check {
   display: flex;
   flex-direction: row;

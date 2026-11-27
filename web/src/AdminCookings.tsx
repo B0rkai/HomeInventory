@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react'
 import { listUsers, type CookingOut, type UserOut } from './api'
-import { Leftovers, NeedList, PlanPreview } from './CookingPages'
+import { CookingTitle, Leftovers, NeedList, PlanPreview, SideChips } from './CookingPages'
 import { cookingNeeds, cookingStatus, recipeOf, takesSide } from './cookings'
 import { dayTitle, today } from './days'
 import { useHouse } from './house'
-import { RecipeName } from './Named'
 import { RECIPE_KINDS } from './recipes'
 import { buyRows } from './shopping'
 import { t } from './strings'
@@ -60,7 +59,7 @@ export function AdminCookings() {
                   <tr key={cooking.id}>
                     <td className="small">{dayTitle(cooking.day)}</td>
                     <td>
-                      <Dish cooking={cooking} />
+                      <CookingTitle cooking={cooking} />
                     </td>
                     <td>
                       <CookSelect cooking={cooking} people={people} />
@@ -228,19 +227,6 @@ function AdminTrips({ people }: { people: UserOut[] }) {
   )
 }
 
-function Dish({ cooking }: { cooking: CookingOut }) {
-  const { house } = useHouse()
-  const recipe = house && recipeOf(house, cooking.recipe_id)
-  const side = house && recipeOf(house, cooking.side_id)
-  if (!recipe) return null
-  return (
-    <span className="recipe-line">
-      <RecipeName recipe={recipe} />
-      {side && <span className="small muted">{t.menu.withSide(side.name)}</span>}
-    </span>
-  )
-}
-
 /** Who cooks it: anyone, or nobody yet. */
 function CookSelect({ cooking, people }: { cooking: CookingOut; people: UserOut[] }) {
   const { actions } = useHouse()
@@ -264,42 +250,22 @@ function CookSelect({ cooking, people }: { cooking: CookingOut; people: UserOut[
   )
 }
 
-/** The side dishes to pick from, and none. */
-function SideSelect({
-  value,
-  onChange,
-}: {
-  value: number | null
-  onChange: (id: number | null) => void
-}) {
-  const { house } = useHouse()
-  const sides = (house?.recipes ?? [])
-    .filter((recipe) => recipe.kind === 'side')
-    .sort((a, b) => a.name.localeCompare(b.name, 'hu'))
+/** The side dishes to pick from, any number of them. */
+function SideSelect({ value, onChange }: { value: number[]; onChange: (ids: number[]) => void }) {
   return (
-    <label>
-      {t.menu.side}
-      <select
-        value={value ?? ''}
-        onChange={(event) => onChange(event.target.value ? Number(event.target.value) : null)}
-      >
-        <option value="">{t.menu.noSide}</option>
-        {sides.map((side) => (
-          <option key={side.id} value={side.id}>
-            {side.name}
-          </option>
-        ))}
-      </select>
-    </label>
+    <div className="side-select">
+      <span>{t.menu.side}</span>
+      <SideChips value={value} onPick={onChange} />
+    </div>
   )
 }
 
-/** A new cooking: the recipe, its day, side dish and cook, and what it puts on the list. */
+/** A new cooking: the recipe, its day, side dishes and cook, and what it puts on the list. */
 function PlanForm({ people, onDone }: { people: UserOut[]; onDone: () => void }) {
   const { house, actions } = useHouse()
   const [recipeId, setRecipeId] = useState<number>()
   const [day, setDay] = useState(today())
-  const [sideId, setSideId] = useState<number | null>(null)
+  const [sideIds, setSideIds] = useState<number[]>([])
   const [cookId, setCookId] = useState<number | null>(null)
   const [saving, setSaving] = useState(false)
   if (!house) return null
@@ -311,7 +277,7 @@ function PlanForm({ people, onDone }: { people: UserOut[]; onDone: () => void })
     setSaving(true)
     const cooking = await actions.planCooking({
       recipe_id: recipe.id,
-      side_id: side ? sideId : null,
+      side_ids: side ? sideIds : [],
       day,
       cook_id: cookId,
     })
@@ -358,7 +324,7 @@ function PlanForm({ people, onDone }: { people: UserOut[]; onDone: () => void })
           onChange={(event) => setDay(event.target.value)}
         />
       </label>
-      {side && <SideSelect value={sideId} onChange={setSideId} />}
+      {side && <SideSelect value={sideIds} onChange={setSideIds} />}
       <label>
         {t.admin.cook}
         <select
@@ -375,7 +341,11 @@ function PlanForm({ people, onDone }: { people: UserOut[]; onDone: () => void })
       </label>
       {recipe && (
         <PlanPreview
-          plan={{ recipe_id: recipe.id, side_id: side ? sideId : null, bought_item_ids: [] }}
+          plan={{
+            recipe_id: recipe.id,
+            side_ids: side ? sideIds : [],
+            bought_item_ids: [],
+          }}
           day={day}
         />
       )}
@@ -391,7 +361,7 @@ function PlanForm({ people, onDone }: { people: UserOut[]; onDone: () => void })
   )
 }
 
-/** A cooking's day and side dish, what it needs, and cancelling it. */
+/** A cooking's day and side dishes, what it needs, and cancelling it. */
 function EditCooking({ cooking, onDone }: { cooking: CookingOut; onDone: () => void }) {
   const { house, actions } = useHouse()
   if (!house) return null
@@ -420,8 +390,8 @@ function EditCooking({ cooking, onDone }: { cooking: CookingOut; onDone: () => v
       </label>
       {recipe && takesSide(recipe, house.recipes) && (
         <SideSelect
-          value={cooking.side_id}
-          onChange={(id) => void actions.updateCooking(cooking.id, { side_id: id })}
+          value={cooking.side_ids}
+          onChange={(ids) => void actions.updateCooking(cooking.id, { side_ids: ids })}
         />
       )}
       <NeedList needs={cookingNeeds(house, cooking)} />

@@ -535,7 +535,7 @@ export const deleteCooking = <ThrowOnError extends boolean = false>(options: Opt
 /**
  * Update Cooking
  *
- * Moves a cooking to another day, changes its side dish or who cooks it. Its lines
+ * Moves a cooking to another day, changes its side dishes or who cooks it. Its lines
  * follow: the earliest cooking lacking an item is the one its line is due for.
  */
 export const updateCooking = <ThrowOnError extends boolean = false>(options: Options<UpdateCookingData, ThrowOnError>): RequestResult<UpdateCookingResponses, UpdateCookingErrors, ThrowOnError> => (options.client ?? client).patch<UpdateCookingResponses, UpdateCookingErrors, ThrowOnError>({

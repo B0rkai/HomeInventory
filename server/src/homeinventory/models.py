@@ -534,7 +534,7 @@ class RecipeIngredient(Base):
 
 
 class Cooking(Base):
-    """A recipe planned for a day (its side dish with it), until it's cooked. What it needs
+    """A recipe planned for a day (its side dishes with it), until it's cooked. What it needs
     and the house lacks is on the shopping list (requests point at it); cancelling one
     deletes it."""
 
@@ -542,8 +542,6 @@ class Cooking(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     recipe_id: Mapped[int] = mapped_column(ForeignKey("recipes.id", ondelete="CASCADE"), index=True)
-    # A main course's side dish (or a menu's that names none), picked when planned.
-    side_id: Mapped[int | None] = mapped_column(ForeignKey("recipes.id", ondelete="SET NULL"))
     # The household's local day; no meal, no time.
     day: Mapped[date] = mapped_column(Date)
     # Who cooks it, once someone says so.
@@ -554,9 +552,23 @@ class Cooking(Base):
     done_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
 
     recipe: Mapped[Recipe] = relationship(foreign_keys=[recipe_id], lazy="joined")
-    side: Mapped[Recipe | None] = relationship(foreign_keys=[side_id], lazy="joined")
+    # A main course's side dishes (or a menu's that names none), picked when planned.
+    side_links: Mapped[list["CookingSide"]] = relationship(
+        order_by="CookingSide.position",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        lazy="selectin",
+    )
     cook: Mapped[User | None] = relationship(foreign_keys=[cook_id], lazy="joined")
     created_by: Mapped[User | None] = relationship(foreign_keys=[created_by_id], lazy="joined")
+
+    @property
+    def sides(self) -> list[Recipe]:
+        return [link.side for link in self.side_links]
+
+    @property
+    def side_ids(self) -> list[int]:
+        return [link.side_id for link in self.side_links]
 
     @property
     def cook_name(self) -> str | None:
@@ -565,6 +577,25 @@ class Cooking(Base):
     @property
     def created_by_name(self) -> str | None:
         return self.created_by and self.created_by.display_name
+
+
+class CookingSide(Base):
+    """A side dish planned with a cooking; a main course can have several (Rizs and
+    Saláta)."""
+
+    __tablename__ = "cooking_sides"
+
+    cooking_id: Mapped[int] = mapped_column(
+        ForeignKey("cookings.id", ondelete="CASCADE"), primary_key=True
+    )
+    # A side dish deleted leaves the cookings it was planned with.
+    side_id: Mapped[int] = mapped_column(
+        ForeignKey("recipes.id", ondelete="CASCADE"), primary_key=True, index=True
+    )
+    # Order within the cooking, as picked.
+    position: Mapped[int] = mapped_column(default=0)
+
+    side: Mapped[Recipe] = relationship(lazy="joined")
 
 
 class ShoppingTrip(Base):

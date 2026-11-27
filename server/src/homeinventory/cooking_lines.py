@@ -1,6 +1,6 @@
 """What planned cookings put on the shopping list (docs/features.md, the meal planner).
 
-A cooking needs its recipe's items, its parts' and its side dish's too, but not the
+A cooking needs its recipe's items, its parts' and its side dishes' too, but not the
 optional ones. One that isn't at home (nor anything to use instead, nor bought for it
 already) goes on the list: where it's kept, as that place's line, else as a line with no
 place. A line points at the earliest planned cooking still lacking its item, so it's due
@@ -56,9 +56,8 @@ def _flat(recipe: Recipe, optional: bool, seen: set[int], out: dict[tuple[int, b
 def needed(cooking: Cooking) -> list[tuple[int, bool]]:
     """The items the cooking can't do without, each once: (item id, any variant will do)."""
     out: dict[tuple[int, bool], bool] = {}
-    for recipe in (cooking.recipe, cooking.side):
-        if recipe is not None:
-            _flat(recipe, False, set(), out)
+    for recipe in (cooking.recipe, *cooking.sides):
+        _flat(recipe, False, set(), out)
     return [key for key, optional in out.items() if not optional]
 
 

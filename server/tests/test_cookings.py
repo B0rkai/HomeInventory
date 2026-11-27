@@ -75,33 +75,48 @@ def test_a_day_gone_by_is_refused(api, kitchen) -> None:
     assert api("GET", "/cookings").json() == []
 
 
-def test_a_side_dish_goes_with_a_main_course(api, kitchen) -> None:
+def test_side_dishes_go_with_a_main_course(api, kitchen) -> None:
     side = api(
         "POST", "/recipes", {"name": "Rizs", "kind": "side", "ingredients": [{"name": "Rizs"}]}
     ).json()
+    salad = api(
+        "POST",
+        "/recipes",
+        {"name": "Saláta", "kind": "side", "ingredients": [{"name": "Uborka"}]},
+    ).json()
     soup = api("POST", "/recipes", {"name": "Gulyás", "kind": "soup"}).json()
     rice = side["ingredients"][0]["item_id"]
-    # Only a side dish, and only with a main course (or a menu).
-    assert (
-        api(
-            "POST",
-            "/cookings",
-            {"recipe_id": kitchen["recipe"], "day": day(1), "side_id": soup["id"]},
-        ).status_code
-        == 422
-    )
-    assert (
-        api(
-            "POST", "/cookings", {"recipe_id": soup["id"], "day": day(1), "side_id": side["id"]}
-        ).status_code
-        == 422
-    )
-    cooking = plan(api, kitchen["recipe"], side_id=side["id"])
+    cucumber = salad["ingredients"][0]["item_id"]
+    # Only side dishes, each once, and only with a main course (or a menu).
+    for recipe, sides in [
+        (kitchen["recipe"], [soup["id"]]),
+        (kitchen["recipe"], [side["id"], side["id"]]),
+        (soup["id"], [side["id"]]),
+    ]:
+        response = api("POST", "/cookings", {"recipe_id": recipe, "day": day(1), "side_ids": sides})
+        assert response.status_code == 422
+    cooking = plan(api, kitchen["recipe"], side_ids=[salad["id"], side["id"]])
+    assert cooking["side_ids"] == [salad["id"], side["id"]]
     assert lines(api)[rice]["cooking_id"] == cooking["id"]
-    # Without it, the rice goes off the list again.
-    changed = api("PATCH", f"/cookings/{cooking['id']}", {"side_id": None})
-    assert changed.json()["side_id"] is None
-    assert rice not in lines(api)
+    assert lines(api)[cucumber]["cooking_id"] == cooking["id"]
+    # Reordered and one dropped: the cucumber goes off the list again.
+    path = f"/cookings/{cooking['id']}"
+    assert api("PATCH", path, {"side_ids": [side["id"]]}).json()["side_ids"] == [side["id"]]
+    assert rice in lines(api) and cucumber not in lines(api)
+    both = api("PATCH", path, {"side_ids": [side["id"], salad["id"]]}).json()
+    assert both["side_ids"] == [side["id"], salad["id"]]
+    # Not sent, they stay; empty, they all go.
+    assert api("PATCH", path, {"cook_id": None}).json()["side_ids"] == both["side_ids"]
+    assert api("PATCH", path, {"side_ids": []}).json()["side_ids"] == []
+    assert rice not in lines(api) and cucumber not in lines(api)
+
+
+def test_a_deleted_side_dish_leaves_the_cooking(api, kitchen) -> None:
+    side = api("POST", "/recipes", {"name": "Rizs", "kind": "side"}).json()
+    cooking = plan(api, kitchen["recipe"], side_ids=[side["id"]])
+    assert api("DELETE", f"/recipes/{side['id']}").status_code == 204
+    assert api("GET", "/cookings").json()[0]["side_ids"] == []
+    assert api("GET", "/cookings").json()[0]["id"] == cooking["id"]
 
 
 def test_a_line_is_due_for_the_earliest_cooking(api, kitchen) -> None:

@@ -1750,7 +1750,7 @@
     "/api/v1/cookings/{cooking_id}": {
       "patch": {
         "summary": "Update Cooking",
-        "description": "Moves a cooking to another day, changes its side dish or who cooks it. Its lines\nfollow: the earliest cooking lacking an item is the one its line is due for.",
+        "description": "Moves a cooking to another day, changes its side dishes or who cooks it. Its lines\nfollow: the earliest cooking lacking an item is the one its line is due for.",
         "operationId": "update_cooking",
         "parameters": [
           {
@@ -2827,16 +2827,14 @@
             "type": "integer",
             "title": "Recipe Id"
           },
-          "side_id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Side Id"
+          "side_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Side Ids",
+            "default": []
           },
           "day": {
             "type": "string",
@@ -2887,16 +2885,12 @@
             "type": "integer",
             "title": "Recipe Id"
           },
-          "side_id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Side Id"
+          "side_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Side Ids"
           },
           "day": {
             "type": "string",
@@ -2961,7 +2955,7 @@
         "required": [
           "id",
           "recipe_id",
-          "side_id",
+          "side_ids",
           "day",
           "cook_id",
           "cook_name",
@@ -2984,16 +2978,20 @@
             ],
             "title": "Day"
           },
-          "side_id": {
+          "side_ids": {
             "anyOf": [
               {
-                "type": "integer"
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array",
+                "maxItems": 10
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Side Id"
+            "title": "Side Ids"
           },
           "cook_id": {
             "anyOf": [
