@@ -7,7 +7,8 @@ import { useHouse } from './house'
 import { IconArt } from './IconArt'
 import { ItemForm } from './ItemForm'
 import { LevelName } from './LevelPicker'
-import { Named } from './Named'
+import { Named, RecipeName } from './Named'
+import { recipesUsing } from './recipes'
 import { href } from './route'
 import { t } from './strings'
 import { bestLevel, placePath, treeOrder } from './tree'
@@ -41,6 +42,8 @@ export function ItemPage({ id }: { id: number }) {
     .filter((i) => i.name.toLocaleLowerCase('hu') === item.name.toLocaleLowerCase('hu'))
     .sort(byItem)
   const level = bestLevel(rows)
+  // The recipes it's an ingredient of: as itself, or as any variant of its name.
+  const usedIn = recipesUsing(item, house.recipes, items)
   const substitutes = items.filter((other) => item.substitute_ids.includes(other.id))
   const links = (list: typeof items) =>
     list.map((other, index) => (
@@ -175,6 +178,21 @@ export function ItemPage({ id }: { id: number }) {
               </a>
             ))}
           </div>
+        </section>
+      )}
+
+      {usedIn.length > 0 && (
+        <section className="card">
+          <h3>{t.item.usedIn}</h3>
+          <ul className="item-list">
+            {usedIn.map((recipe) => (
+              <li key={recipe.id}>
+                <a className="item-row" href={href.recipe(recipe.id)}>
+                  <RecipeName recipe={recipe} />
+                </a>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
     </>

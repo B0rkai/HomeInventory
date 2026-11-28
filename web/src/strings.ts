@@ -374,6 +374,7 @@ export const t = {
     movePick: 'Válassz helyet',
     moveButton: 'Áthelyez',
     moveHint: 'A szintje és a listán lévő tétele vele megy. Ha ott már van belőle, összevonódnak.',
+    usedIn: 'Alapanyag ezekhez',
   },
   items: {
     shortOnly: 'Csak hiány',

@@ -175,7 +175,9 @@ Activity (tables `users`, `locations`, `items`, `stock`, `chores`,
   highest level anywhere; tapping an item's name anywhere (catalogue,
   place, shortages, to-do list; a name with variants opens its first) opens
   its page (`#/items/{id}`): every place it's kept with the level (and
-  who's buying it), its other variants, and an edit button. Deleting one
+  who's buying it), its other variants, the recipes it's an ingredient of
+  ("Alapanyag ezekhez": as itself, or where any variant of its name will do;
+  2026-11-28), and an edit button. Deleting one
   removes its stock.
 - **Stock**: one row per (item, location), unique on that pair: level
   (`lots` | `plenty` | `low` | `out`), updated by, updated at. A row means the item
