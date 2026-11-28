@@ -12,7 +12,7 @@ windows don't say, so it's settled again whenever they may have changed: with th
 from dataclasses import dataclass
 from datetime import date, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from homeinventory.models import (
@@ -107,12 +107,38 @@ def suggest_trips(session: Session, today: date) -> list[Suggestion]:
     return sorted(out, key=lambda suggestion: suggestion.day)
 
 
+def merge_trips(session: Session) -> dict[int, int]:
+    """A day has one trip: two on the same day (planned for one, moved or rolled onto it)
+    become the one planned first. Its goer stays, else the other's goes; their lines join
+    it, claims and baskets as they were. Which trip each dropped one went into."""
+    kept: dict[date, ShoppingTrip] = {}
+    merged: dict[int, int] = {}
+    for trip in open_trips(session):
+        into = kept.setdefault(trip.day, trip)
+        if into is trip:
+            continue
+        if into.goer_id is None:
+            into.goer_id = trip.goer_id
+        if trip.told_on is not None and (into.told_on is None or trip.told_on > into.told_on):
+            into.told_on = trip.told_on  # told already today: not again
+        session.execute(update(Request).where(Request.trip_id == trip.id).values(trip_id=into.id))
+        session.delete(trip)
+        merged[trip.id] = into.id
+    if merged:
+        session.flush()
+        assign_trips(session)
+        for into in {kept_id for kept_id in merged.values()}:
+            session.refresh(session.get_one(ShoppingTrip, into))
+    return merged
+
+
 def roll_trips(session: Session, today: date) -> bool:
-    """A trip whose day passed with nobody done didn't happen: it moves on to today.
-    Whether any did."""
+    """A trip whose day passed with nobody done didn't happen: it moves on to today (into
+    today's, if there is one). Whether any did, or any merged."""
     late = [trip for trip in open_trips(session) if trip.day < today]
     for trip in late:
         trip.day = today
     if late:
+        session.flush()
         assign_trips(session)
-    return bool(late)
+    return bool(merge_trips(session)) or bool(late)

@@ -572,7 +572,8 @@ export const listTrips = <ThrowOnError extends boolean = false>(options?: Option
 /**
  * Create Trip
  *
- * Plans a trip for a day: the lines whose window holds it go on it.
+ * Plans a trip for a day: the lines whose window holds it go on it. A day has one
+ * trip: planning one for a day that has it answers with that one.
  */
 export const createTrip = <ThrowOnError extends boolean = false>(options: Options<CreateTripData, ThrowOnError>): RequestResult<CreateTripResponses, CreateTripErrors, ThrowOnError> => (options.client ?? client).post<CreateTripResponses, CreateTripErrors, ThrowOnError>({
     url: '/api/v1/trips',
@@ -600,7 +601,8 @@ export const deleteTrip = <ThrowOnError extends boolean = false>(options: Option
 /**
  * Update Trip
  *
- * Moves a trip to another day; its lines follow the windows.
+ * Moves a trip to another day; its lines follow the windows. Onto a day with a trip,
+ * the two become one (`merge_trips`), which it answers with.
  */
 export const updateTrip = <ThrowOnError extends boolean = false>(options: Options<UpdateTripData, ThrowOnError>): RequestResult<UpdateTripResponses, UpdateTripErrors, ThrowOnError> => (options.client ?? client).patch<UpdateTripResponses, UpdateTripErrors, ThrowOnError>({
     url: '/api/v1/trips/{trip_id}',

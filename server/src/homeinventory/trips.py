@@ -48,7 +48,7 @@ from homeinventory.schemas import (
     TripSuggestion,
     TripUpdate,
 )
-from homeinventory.trip_lines import assign_trips, roll_trips, suggest_trips
+from homeinventory.trip_lines import assign_trips, merge_trips, roll_trips, suggest_trips
 
 router = APIRouter(dependencies=[Depends(current_user), Depends(announce_changes)])
 
@@ -174,8 +174,16 @@ def create_trip(
     session: Session = Depends(get_session),
     tz: ZoneInfo = Depends(household_timezone),
 ) -> TripOut:
-    """Plans a trip for a day: the lines whose window holds it go on it."""
+    """Plans a trip for a day: the lines whose window holds it go on it. A day has one
+    trip: planning one for a day that has it answers with that one."""
     _check_day(new.day, tz)
+    existing = session.scalar(
+        select(ShoppingTrip)
+        .where(ShoppingTrip.day == new.day, ShoppingTrip.ended_at.is_(None))
+        .order_by(ShoppingTrip.id)
+    )
+    if existing is not None:
+        return TripOut.model_validate(existing)
     trip = ShoppingTrip(day=new.day, created_by_id=None if user.admin else user.id)
     session.add(trip)
     session.flush()
@@ -191,15 +199,17 @@ def update_trip(
     session: Session = Depends(get_session),
     tz: ZoneInfo = Depends(household_timezone),
 ) -> TripOut:
-    """Moves a trip to another day; its lines follow the windows."""
+    """Moves a trip to another day; its lines follow the windows. Onto a day with a trip,
+    the two become one (`merge_trips`), which it answers with."""
     trip = _open_trip(session, trip_id)
     _check_day(update.day, tz)
     trip.day = update.day
     trip.told_on = None
     session.flush()
     assign_trips(session)
+    into = merge_trips(session).get(trip.id, trip.id)
     session.commit()
-    return TripOut.model_validate(trip)
+    return TripOut.model_validate(session.get_one(ShoppingTrip, into))
 
 
 @router.delete("/trips/{trip_id}", **NO_CONTENT)

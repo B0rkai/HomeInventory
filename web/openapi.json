@@ -1902,7 +1902,7 @@
       },
       "post": {
         "summary": "Create Trip",
-        "description": "Plans a trip for a day: the lines whose window holds it go on it.",
+        "description": "Plans a trip for a day: the lines whose window holds it go on it. A day has one\ntrip: planning one for a day that has it answers with that one.",
         "operationId": "create_trip",
         "requestBody": {
           "content": {
@@ -1964,7 +1964,7 @@
     "/api/v1/trips/{trip_id}": {
       "patch": {
         "summary": "Update Trip",
-        "description": "Moves a trip to another day; its lines follow the windows.",
+        "description": "Moves a trip to another day; its lines follow the windows. Onto a day with a trip,\nthe two become one (`merge_trips`), which it answers with.",
         "operationId": "update_trip",
         "parameters": [
           {

@@ -479,6 +479,11 @@ Features:
    suggest the fewest days covering them all (sort by the window's end, pick
    the day before it, or its first day if later; repeat). Anyone can still
    buy anything any time.
+   - **A day has one trip** *(2026-11-28)*: planning one for a day that has
+     it gives that one; moving a trip onto it, or a trip not done rolling onto
+     today, makes the two one (`merge_trips`): the one planned first stays,
+     its goer (else the other's), every line with its claim and basket, and
+     the morning push isn't sent twice.
    - A trip ends when whoever went taps "Végeztem" at home (undoable for a
      moment, as every change); what's left of it moves to the next trip that
      fits, else waits for a suggestion. A trip whose day passed with nobody

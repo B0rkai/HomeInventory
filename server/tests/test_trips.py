@@ -252,3 +252,52 @@ def test_a_window_with_a_trip_in_it_isnt_told(app, api, pushes) -> None:
             BUDAPEST,
         )
     assert pushes == []
+
+
+def test_a_day_has_one_trip(api, house) -> None:
+    first = trip(api, 1)
+    # Planning another for that day answers with the one there.
+    assert trip(api, 1) == first
+    assert [t["id"] for t in api("GET", "/trips").json()] == [first]
+
+
+def test_moving_a_trip_onto_a_day_with_one_makes_them_one(api, house) -> None:
+    run_out(api, house)
+    other = trip(api, 1)
+    later = trip(api, 3)
+    api("POST", f"/trips/{later}/go", headers=BELA)
+    # Sugar is on the first trip; Bela goes on the later one, which moves onto its day.
+    assert line_of(api, house["sugar"])["trip_id"] == other
+    moved = api("PATCH", f"/trips/{later}", {"day": str(day(1))}).json()
+    assert moved["id"] == other  # the one planned first stays
+    assert moved["goer_name"] == "Bela Kovacs"  # and the goer comes with the other
+    assert [t["id"] for t in api("GET", "/trips").json()] == [other]
+    sugar = line_of(api, house["sugar"])
+    assert (sugar["trip_id"], sugar["claimed_by_name"]) == (other, "Bela Kovacs")
+
+
+def test_a_late_trip_moves_into_todays(app, api, house, pushes) -> None:
+    subscribe(api, ANNAS_PHONE)
+    today = trip(api, 0)
+    late = trip(api, 1)
+    run_out(api, house)
+    paper = api("POST", "/requests", {"name": "Elem"}).json()
+    api("PUT", f"/requests/{paper['id']}/basket", {}, BELA)  # ticked in the shop already
+    with app.state.sessionmaker() as session:
+        session.get_one(ShoppingTrip, today).told_on = day(0)  # told this morning
+        late_trip = session.get_one(ShoppingTrip, late)
+        late_trip.day = day(-1)
+        session.commit()
+        session.execute(
+            Request.__table__.update().where(Request.id == paper["id"]).values(trip_id=late)
+        )
+        session.commit()
+        pushes.clear()
+        now = datetime.combine(day(0), datetime.min.time(), BUDAPEST).replace(hour=9)
+        assert check_trips(session, app.state.notifier, now, BUDAPEST)
+        assert session.get(ShoppingTrip, late) is None
+    assert [t["id"] for t in api("GET", "/trips").json()] == [today]
+    assert line_of(api, house["sugar"])["trip_id"] == today
+    basket = next(r for r in api("GET", "/requests").json() if r["id"] == paper["id"])
+    assert (basket["trip_id"], basket["basket_by_name"]) == (today, "Bela Kovacs")
+    assert pushes == []  # today's was told already: not again
